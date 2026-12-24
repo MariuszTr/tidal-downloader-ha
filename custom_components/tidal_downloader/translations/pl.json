@@ -1,0 +1,100 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Połącz konto Tidal",
+        "description": "1. [Otwórz stronę logowania Tidal]({url}) i zaloguj się.\n2. Trafisz na stronę „Oops”. Skopiuj jej pełny adres z przeglądarki.\n3. Wklej go poniżej i zatwierdź.",
+        "data": {
+          "redirect_url": "Adres strony „Oops”"
+        }
+      },
+      "options": {
+        "title": "Ustawienia pobierania",
+        "data": {
+          "download_path": "Lokalna ścieżka pobierania",
+          "audio_quality": "Jakość dźwięku",
+          "poll_interval": "Częstotliwość synchronizacji (minuty)",
+          "rate_limit_albums": "Maksymalna liczba albumów w okresie",
+          "rate_limit_hours": "Długość okresu limitu (godziny)",
+          "folder_template": "Szablon nazwy folderu",
+          "file_template": "Szablon nazwy pliku",
+          "extract_flac": "Wyodrębniaj FLAC z MP4",
+          "download_lyrics": "Pobieraj teksty utworów",
+          "download_cover": "Pobieraj okładkę",
+          "smb_enabled": "Wysyłaj na SMB/NAS",
+          "smb_server": "Serwer SMB",
+          "smb_share": "Nazwa udziału SMB",
+          "smb_username": "Nazwa użytkownika SMB",
+          "smb_password": "Hasło SMB",
+          "smb_path": "Ścieżka SMB (podfolder)",
+          "smb_delete_after_upload": "Usuwaj pliki lokalne po wysłaniu"
+        },
+        "data_description": {
+          "download_path": "Katalog na pobrane pliki (przy włączonym SMB służy jako tymczasowy)",
+          "poll_interval": "Jak często sprawdzać ulubione albumy w Tidalu",
+          "rate_limit_albums": "Maksymalna liczba albumów pobieranych w okresie limitu",
+          "rate_limit_hours": "Czas trwania okresu limitu w godzinach",
+          "folder_template": "Dostępne: album_artist, album_title, album_year, album_id (w nawiasach klamrowych)",
+          "file_template": "Dostępne: album_track_num, track_title, artist_name, track_volume_num (w nawiasach klamrowych)",
+          "smb_enabled": "Wysyłaj pobrane pliki na udział SMB/NAS",
+          "smb_server": "Adres IP lub nazwa hosta NAS (np. 192.168.1.100)",
+          "smb_share": "Nazwa udziału SMB (np. Music)",
+          "smb_path": "Podfolder w udziale (np. Tidal). Pozostaw puste dla katalogu głównego.",
+          "smb_delete_after_upload": "Usuń lokalny folder albumu po udanym wysłaniu"
+        }
+      }
+    },
+    "error": {
+      "auth_failed": "Logowanie nieudane. Otwórz link ponownie i wklej nowy, pełny adres.",
+      "auth_pending": "Najpierw dokończ logowanie pod podanym adresem.",
+      "invalid_path": "Nieprawidłowa ścieżka. Katalog nie istnieje lub nie można w nim zapisywać.",
+      "smb_connection_failed": "Nie udało się połączyć z serwerem SMB. Sprawdź serwer, udział i dane logowania."
+    },
+    "abort": {
+      "already_configured": "Konto Tidal jest już skonfigurowane."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opcje Tidal Downloader",
+        "data": {
+          "download_path": "Lokalna ścieżka pobierania",
+          "audio_quality": "Jakość dźwięku",
+          "poll_interval": "Częstotliwość synchronizacji (minuty)",
+          "rate_limit_albums": "Maksymalna liczba albumów w okresie",
+          "rate_limit_hours": "Długość okresu limitu (godziny)",
+          "folder_template": "Szablon nazwy folderu",
+          "file_template": "Szablon nazwy pliku",
+          "extract_flac": "Wyodrębniaj FLAC z MP4",
+          "download_lyrics": "Pobieraj teksty utworów",
+          "download_cover": "Pobieraj okładkę",
+          "smb_enabled": "Wysyłaj na SMB/NAS",
+          "smb_server": "Serwer SMB",
+          "smb_share": "Nazwa udziału SMB",
+          "smb_username": "Nazwa użytkownika SMB",
+          "smb_password": "Hasło SMB",
+          "smb_path": "Ścieżka SMB (podfolder)",
+          "smb_delete_after_upload": "Usuwaj pliki lokalne po wysłaniu"
+        },
+        "data_description": {
+          "download_path": "Katalog na pobrane pliki (przy włączonym SMB służy jako tymczasowy)",
+          "poll_interval": "Jak często sprawdzać ulubione albumy w Tidalu",
+          "rate_limit_albums": "Maksymalna liczba albumów pobieranych w okresie limitu",
+          "rate_limit_hours": "Czas trwania okresu limitu w godzinach",
+          "folder_template": "Dostępne: album_artist, album_title, album_year, album_id (w nawiasach klamrowych)",
+          "file_template": "Dostępne: album_track_num, track_title, artist_name, track_volume_num (w nawiasach klamrowych)",
+          "smb_enabled": "Wysyłaj pobrane pliki na udział SMB/NAS",
+          "smb_server": "Adres IP lub nazwa hosta NAS (np. 192.168.1.100)",
+          "smb_share": "Nazwa udziału SMB (np. Music)",
+          "smb_path": "Podfolder w udziale (np. Tidal). Pozostaw puste dla katalogu głównego.",
+          "smb_delete_after_upload": "Usuń lokalny folder albumu po udanym wysłaniu"
+        }
+      }
+    },
+    "error": {
+      "invalid_path": "Nieprawidłowa ścieżka. Katalog nie istnieje lub nie można w nim zapisywać.",
+      "smb_connection_failed": "Nie udało się połączyć z serwerem SMB. Sprawdź serwer, udział i dane logowania."
+    }
+  }
+}
