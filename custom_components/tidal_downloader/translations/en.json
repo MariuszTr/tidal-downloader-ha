@@ -3,7 +3,10 @@
     "step": {
       "user": {
         "title": "Link Your Tidal Account",
-        "description": "Visit **{url}** and enter code **{code}**\n\nThis code expires in {expires} minutes.\n\nClick Submit after you've authorized the app."
+        "description": "1. [Open the Tidal login page]({url}) and sign in.\n2. You will land on an \"Oops\" page. Copy its full address from the browser.\n3. Paste it below and click Submit.",
+        "data": {
+          "redirect_url": "Address of the Oops page"
+        }
       },
       "options": {
         "title": "Configure Download Settings",
@@ -42,7 +45,7 @@
       }
     },
     "error": {
-      "auth_failed": "Authentication failed. Please try again.",
+      "auth_failed": "Login failed. Open the link again and paste the new, full address.",
       "auth_pending": "Please complete authentication at the provided URL first.",
       "invalid_path": "Invalid path. Directory does not exist or is not writable.",
       "smb_connection_failed": "Failed to connect to SMB server. Check server, share, and credentials."
