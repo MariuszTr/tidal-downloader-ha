@@ -7,14 +7,12 @@ force_download:
   description: Force download a specific album by ID (even if already downloaded)
   fields:
     album_id:
-      name: Album ID
-      description: The Tidal album ID to download
+      name: Album ID or link
+      description: Tidal album number or album link
       required: true
-      example: 123456789
+      example: "https://tidal.com/album/123456789"
       selector:
-        number:
-          min: 1
-          mode: box
+        text:
 
 clear_history:
   name: Clear Download History

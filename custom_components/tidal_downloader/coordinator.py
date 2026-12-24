@@ -67,6 +67,11 @@ class TidalDownloaderCoordinator(DataUpdateCoordinator):
         )
         self._downloaded_albums: set[int] = set()
 
+        # Manual mode by default: favourites are listed, not downloaded
+        self._auto_download = False
+        self.favorites: list[tidalapi.Album] = []
+        self.selected_album_id: int | None = None
+
         # Coordinator state
         self._last_sync: datetime | None = None
         self._sync_status = "idle"
@@ -91,6 +96,7 @@ class TidalDownloaderCoordinator(DataUpdateCoordinator):
         if stored_data:
             self._downloaded_albums = set(stored_data.get("downloaded_albums", []))
             self._downloads_enabled = stored_data.get("downloads_enabled", True)
+            self._auto_download = stored_data.get("auto_download", False)
             _LOGGER.debug(
                 "Loaded %d previously downloaded albums, downloads_enabled=%s",
                 len(self._downloaded_albums),
@@ -229,6 +235,7 @@ class TidalDownloaderCoordinator(DataUpdateCoordinator):
         try:
             # Get current favorite albums
             albums = await self._get_favorite_albums()
+            self.favorites = albums
             _LOGGER.warning(
                 "Sync: Found %d favorite albums, %d already downloaded",
                 len(albums),
@@ -248,7 +255,9 @@ class TidalDownloaderCoordinator(DataUpdateCoordinator):
             # Find new albums (not downloaded AND not already in queue)
             new_albums = [
                 album for album in albums
-                if album.id not in self._downloaded_albums and album.id not in queued_ids
+                if self._auto_download
+                and album.id not in self._downloaded_albums
+                and album.id not in queued_ids
             ]
 
             # Queue new albums for download
@@ -260,7 +269,7 @@ class TidalDownloaderCoordinator(DataUpdateCoordinator):
                 else:
                     _LOGGER.error("Download manager not set - cannot queue downloads")
             else:
-                _LOGGER.warning("No new albums to download (all %d are downloaded or queued)", len(albums))
+                _LOGGER.debug("Nothing queued (auto download: %s)", self._auto_download)
 
             # Always try to resume queue processing in case items are waiting
             # (e.g., from a previous rate limit that has now reset)
@@ -300,10 +309,29 @@ class TidalDownloaderCoordinator(DataUpdateCoordinator):
             raise UpdateFailed(f"Error syncing favorites: {e}") from e
 
     async def _get_favorite_albums(self) -> list[tidalapi.Album]:
-        """Get list of favorite albums from Tidal."""
-        return await self.hass.async_add_executor_job(
-            self._session.user.favorites.albums
-        )
+        """Get all favorite albums (Tidal returns them in pages)."""
+
+        def _fetch() -> list[tidalapi.Album]:
+            albums: list[tidalapi.Album] = []
+            while True:
+                page = self._session.user.favorites.albums(limit=50, offset=len(albums))
+                albums.extend(page)
+                if len(page) < 50:
+                    return albums
+
+        return await self.hass.async_add_executor_job(_fetch)
+
+    @property
+    def auto_download(self) -> bool:
+        """Return whether new favourites are downloaded automatically."""
+        return self._auto_download
+
+    async def set_auto_download(self, enabled: bool) -> None:
+        """Set and persist the auto download mode."""
+        self._auto_download = enabled
+        await self._save_state()
+        if enabled:
+            await self.async_request_refresh()
 
     async def mark_downloaded(self, album_id: int) -> None:
         """Mark an album as downloaded and persist to storage."""
@@ -316,6 +344,7 @@ class TidalDownloaderCoordinator(DataUpdateCoordinator):
         await self._store.async_save({
             "downloaded_albums": list(self._downloaded_albums),
             "downloads_enabled": self._downloads_enabled,
+            "auto_download": self._auto_download,
         })
 
     async def _save_downloaded_albums(self) -> None:

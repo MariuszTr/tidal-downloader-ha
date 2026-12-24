@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import re
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
@@ -23,12 +24,15 @@ from .download_manager import DownloadManager
 
 _LOGGER = logging.getLogger(__name__)
 
-PLATFORMS = [Platform.SENSOR, Platform.SWITCH, Platform.BUTTON]
+PLATFORMS = [Platform.SENSOR, Platform.SWITCH, Platform.BUTTON, Platform.SELECT]
 
 # Service schemas
 SERVICE_FORCE_DOWNLOAD_SCHEMA = vol.Schema(
     {
-        vol.Required("album_id"): cv.positive_int,
+        # Album number or a link such as https://tidal.com/album/123456
+        vol.Required("album_id"): vol.All(
+            cv.string, vol.Match(r"^\s*(\d+\s*$|.*album/\d+)")
+        ),
     }
 )
 
@@ -102,7 +106,8 @@ async def _async_setup_services(hass: HomeAssistant, entry: ConfigEntry) -> None
 
     async def handle_force_download(call: ServiceCall) -> None:
         """Handle force_download service call."""
-        album_id = call.data["album_id"]
+        value = call.data["album_id"]
+        album_id = int(re.search(r"album/(\d+)|(\d+)", value).group(0).split("/")[-1])
         _LOGGER.warning("force_download service called for album %s", album_id)
         for entry_id, data in hass.data[DOMAIN].items():
             if isinstance(data, dict) and "download_manager" in data:

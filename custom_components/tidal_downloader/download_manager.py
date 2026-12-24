@@ -582,6 +582,13 @@ class DownloadManager:
 
     async def force_download(self, album_id: int) -> None:
         """Force download a specific album (even if already downloaded)."""
+        waiting = {task.album.id for task in self._queue}
+        if self._current_task:
+            waiting.add(self._current_task.album.id)
+        if album_id in waiting:
+            await self.resume_queue()
+            return
+
         # Get album info from Tidal
         album = await self.hass.async_add_executor_job(self._session.album, album_id)
 

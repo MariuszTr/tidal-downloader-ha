@@ -16,9 +16,11 @@ async def async_setup_entry(
 ) -> None:
     """Set up Tidal Downloader switches."""
     download_manager = hass.data[DOMAIN][entry.entry_id]["download_manager"]
+    coordinator = hass.data[DOMAIN][entry.entry_id]["coordinator"]
 
     switches = [
         TidalDownloadEnabledSwitch(entry, download_manager),
+        TidalAutoDownloadSwitch(entry, coordinator),
     ]
 
     async_add_entities(switches)
@@ -55,4 +57,32 @@ class TidalDownloadEnabledSwitch(SwitchEntity):
     async def async_turn_off(self, **kwargs) -> None:
         """Disable downloads (kill switch)."""
         await self._download_manager.async_set_downloads_enabled(False)
+        self.async_write_ha_state()
+
+
+class TidalAutoDownloadSwitch(SwitchEntity):
+    """Switch to download every new favourite automatically."""
+
+    def __init__(self, entry: ConfigEntry, coordinator) -> None:
+        """Initialize the switch."""
+        self._coordinator = coordinator
+        self._attr_unique_id = f"{entry.entry_id}_auto_download"
+        self._attr_has_entity_name = True
+        self._attr_name = "Auto Download"
+        self._attr_icon = "mdi:download-multiple"
+        self._attr_device_info = {"identifiers": {(DOMAIN, entry.entry_id)}}
+
+    @property
+    def is_on(self) -> bool:
+        """Return true if auto download is on."""
+        return self._coordinator.auto_download
+
+    async def async_turn_on(self, **kwargs) -> None:
+        """Turn auto download on."""
+        await self._coordinator.set_auto_download(True)
+        self.async_write_ha_state()
+
+    async def async_turn_off(self, **kwargs) -> None:
+        """Turn auto download off."""
+        await self._coordinator.set_auto_download(False)
         self.async_write_ha_state()

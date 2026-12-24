@@ -4,6 +4,7 @@ from __future__ import annotations
 from homeassistant.components.button import ButtonEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
@@ -23,6 +24,7 @@ async def async_setup_entry(
 
     buttons = [
         TidalSyncNowButton(coordinator, entry),
+        TidalDownloadSelectedButton(coordinator, download_manager, entry),
         TidalClearHistoryButton(coordinator, entry),
         TidalClearQueueButton(download_manager, entry),
         TidalClearLocalFilesButton(download_manager, entry),
@@ -149,3 +151,21 @@ class TidalFixPermissionsButton(TidalBaseButton):
     async def async_press(self) -> None:
         """Handle button press."""
         await self._download_manager.fix_permissions()
+
+
+class TidalDownloadSelectedButton(TidalBaseButton):
+    """Button to download the album picked in the list."""
+
+    def __init__(self, coordinator, download_manager, entry: ConfigEntry) -> None:
+        """Initialize the button."""
+        super().__init__(entry, "download_selected_button")
+        self._coordinator = coordinator
+        self._download_manager = download_manager
+        self._attr_name = "Download Selected Album"
+        self._attr_icon = "mdi:download-circle"
+
+    async def async_press(self) -> None:
+        """Handle button press."""
+        if self._coordinator.selected_album_id is None:
+            raise HomeAssistantError("Pick an album in the Favorite Album list first")
+        await self._download_manager.force_download(self._coordinator.selected_album_id)
