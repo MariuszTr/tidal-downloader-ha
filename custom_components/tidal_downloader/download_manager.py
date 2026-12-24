@@ -9,6 +9,7 @@ import logging
 from pathlib import Path
 import re
 import subprocess
+import time
 from typing import Any, Callable, Awaitable, TYPE_CHECKING
 
 import requests
@@ -104,6 +105,7 @@ class DownloadStopped(Exception):
 
 
 RETRY_AFTER = timedelta(hours=6)
+TRACK_TIMEOUT = 600  # seconds for downloading one track
 
 
 def _safe_name(value: Any) -> str:
@@ -433,6 +435,8 @@ class DownloadManager:
                 self._download_track(album, track, folder)
                 saved += 1
                 task.progress = saved
+            except DownloadStopped:
+                raise
             except Exception as err:  # keep going with the other tracks
                 _LOGGER.error("Track %s failed: %s", track.name, err)
                 errors.append(f"{track.name}: {err}")
@@ -489,12 +493,8 @@ class DownloadManager:
         raw = folder / f"{stem}.raw.part"
         out = folder / f"{stem}.out.part"
         try:
-            with raw.open("wb") as handle:
-                for url in manifest.get_urls():
-                    with requests.get(url, stream=True, timeout=60) as response:
-                        response.raise_for_status()
-                        for chunk in response.iter_content(1 << 16):
-                            handle.write(chunk)
+            _LOGGER.warning("Downloading %s. %s", track.track_num, track.name)
+            self._fetch(manifest.get_urls(), raw, track.name)
 
             native_flac = manifest.file_extension == ".flac"
             is_flac = native_flac or "FLAC" in str(manifest.codecs).upper()
@@ -513,20 +513,58 @@ class DownloadManager:
                 "disc": track.volume_num,
                 "date": album.year or "",
             }
-            command = [ffmpeg, "-y", "-loglevel", "error", "-i", str(raw),
+            command = [ffmpeg, "-nostdin", "-y", "-loglevel", "error", "-i", str(raw),
                        "-map", "0:a", "-c", "copy"]
             for key, value in tags.items():
                 command += ["-metadata", f"{key}={value}"]
             command += ["-f", "flac" if ext == ".flac" else "mp4", str(out)]
-            result = subprocess.run(command, capture_output=True, text=True, timeout=300)
+            result = subprocess.run(
+                command, stdin=subprocess.DEVNULL, capture_output=True,
+                text=True, timeout=300,
+            )
             if result.returncode:
                 raise RuntimeError(f"ffmpeg: {result.stderr.strip()[-300:]}")
             out.replace(folder / f"{stem}{ext}")
+            _LOGGER.warning(
+                "Saved %s: %.1f MB, %s s", track.name,
+                (folder / f"{stem}{ext}").stat().st_size / 1e6,
+                getattr(track, "duration", "?"),
+            )
             if ext == ".flac":
                 old_m4a.unlink(missing_ok=True)
         finally:
             raw.unlink(missing_ok=True)
             out.unlink(missing_ok=True)
+
+    def _fetch(self, urls: list[str], target: Path, name: str) -> None:
+        """Download all segments into target, retrying stalled requests."""
+        deadline = time.monotonic() + TRACK_TIMEOUT
+        with target.open("wb") as handle:
+            for url in urls:
+                start = handle.tell()
+                for attempt in range(1, 4):
+                    try:
+                        with requests.get(url, stream=True, timeout=(15, 30)) as response:
+                            response.raise_for_status()
+                            for chunk in response.iter_content(1 << 14):
+                                if not self._downloads_enabled:
+                                    raise DownloadStopped("Downloads disabled")
+                                if time.monotonic() > deadline:
+                                    raise TimeoutError("Track download took too long")
+                                handle.write(chunk)
+                        break
+                    except requests.RequestException as err:
+                        # The exception text holds a signed URL, so log the type only
+                        _LOGGER.warning(
+                            "%s: attempt %d/3 failed (%s)", name, attempt, type(err).__name__
+                        )
+                        if attempt == 3:
+                            raise RuntimeError(
+                                f"Download failed: {type(err).__name__}"
+                            ) from None
+                        handle.seek(start)
+                        handle.truncate()
+                        time.sleep(5 * attempt)
 
     async def resume_queue(self) -> None:
         """Resume processing the queue if items are waiting and not already processing.

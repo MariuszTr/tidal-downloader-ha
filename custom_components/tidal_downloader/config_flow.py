@@ -1,7 +1,6 @@
 """Config flow for Tidal Downloader integration."""
 from __future__ import annotations
 
-import asyncio
 import logging
 import os
 from typing import Any
@@ -57,57 +56,43 @@ class TidalDownloaderConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     def __init__(self) -> None:
         """Initialize the config flow."""
         self._session: tidalapi.Session | None = None
-        self._login_future: asyncio.Future | None = None
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> config_entries.FlowResult:
-        """Handle the initial step - start OAuth device code flow."""
+        """Log in with PKCE (required by Tidal for lossless streams)."""
         errors = {}
 
         if self._session is None:
-            # Start OAuth device code flow
-            self._session = tidalapi.Session()
-
-            # Run OAuth login in executor (blocking call)
-            login_data, self._login_future = await self.hass.async_add_executor_job(
-                self._session.login_oauth
-            )
-
-            # Store login data for display
-            self._verification_url = login_data.verification_uri_complete
-            self._user_code = login_data.user_code
-            self._expires_in = login_data.expires_in
+            # The same session object must be kept: it holds the PKCE code verifier
+            self._session = await self.hass.async_add_executor_job(tidalapi.Session)
 
         if user_input is not None:
-            # User clicked submit - check if auth completed
             try:
-                # Wait briefly for the future to complete
-                await asyncio.wait_for(
-                    self.hass.async_add_executor_job(
-                        lambda: self._login_future.result(timeout=1)
-                    ),
-                    timeout=5,
+                await self.hass.async_add_executor_job(
+                    self._pkce_login, user_input["redirect_url"].strip()
                 )
-            except (asyncio.TimeoutError, Exception):
-                pass
-
-            # Check if login was successful
-            if await self.hass.async_add_executor_job(self._session.check_login):
-                # Proceed to options step
                 return await self.async_step_options()
-            else:
-                errors["base"] = "auth_pending"
+            except Exception as err:
+                _LOGGER.error("Tidal PKCE login failed: %s", type(err).__name__)
+                errors["base"] = "auth_failed"
 
         return self.async_show_form(
             step_id="user",
+            data_schema=vol.Schema({vol.Required("redirect_url"): cv.string}),
+            # "code" and "expires" keep an older cached translation from failing
             description_placeholders={
-                "url": self._verification_url,
-                "code": self._user_code,
-                "expires": str(self._expires_in // 60),
+                "url": self._session.pkce_login_url(),
+                "code": "- (not needed, paste the Oops page address below)",
+                "expires": "-",
             },
             errors=errors,
         )
+
+    def _pkce_login(self, redirect_url: str) -> None:
+        """Exchange the redirect URL for tokens (blocking)."""
+        token = self._session.pkce_get_auth_token(redirect_url)
+        self._session.process_auth_token(token, is_pkce_token=True)
 
     async def async_step_options(
         self, user_input: dict[str, Any] | None = None
@@ -140,6 +125,7 @@ class TidalDownloaderConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         CONF_ACCESS_TOKEN: self._session.access_token,
                         CONF_REFRESH_TOKEN: self._session.refresh_token,
                         CONF_TOKEN_TYPE: self._session.token_type,
+                        "is_pkce": True,
                         CONF_EXPIRY_TIME: self._session.expiry_time.isoformat()
                         if self._session.expiry_time
                         else None,
