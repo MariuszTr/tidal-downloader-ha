@@ -109,7 +109,7 @@ class TidalDownloaderCoordinator(DataUpdateCoordinator):
         """Clean up incomplete downloads from previous session (local folder only).
 
         On startup:
-        - Delete all contents of local download folder (it's temporary)
+        - Delete unfinished (*.part) files from the local download folder
         - Albums not in downloaded_albums will re-download on next sync
 
         Note: SMB staging cleanup is done separately via async_cleanup_smb_staging()
@@ -143,42 +143,17 @@ class TidalDownloaderCoordinator(DataUpdateCoordinator):
             )
 
     def _cleanup_local_folder(self, path: str) -> int:
-        """Delete all contents of local download folder (blocking). Returns count deleted."""
-        import stat
-
+        """Delete unfinished (*.part) files only. Returns count deleted."""
         count = 0
-        try:
-            if not os.path.exists(path):
-                _LOGGER.debug("Local download path does not exist: %s", path)
-                return 0
-
-            for item in os.listdir(path):
-                item_path = os.path.join(path, item)
+        for root, _dirs, files in os.walk(path):
+            for name in files:
+                if not name.endswith(".part"):
+                    continue
                 try:
-                    # Set permissions first to ensure we can delete
-                    if os.path.isdir(item_path):
-                        for root, dirs, files in os.walk(item_path):
-                            for d in dirs:
-                                try:
-                                    os.chmod(os.path.join(root, d), stat.S_IRWXU | stat.S_IRWXG | stat.S_IRWXO)
-                                except Exception:
-                                    pass
-                            for f in files:
-                                try:
-                                    os.chmod(os.path.join(root, f), stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IWGRP | stat.S_IROTH | stat.S_IWOTH)
-                                except Exception:
-                                    pass
-                        shutil.rmtree(item_path)
-                    else:
-                        os.chmod(item_path, stat.S_IRUSR | stat.S_IWUSR)
-                        os.remove(item_path)
+                    os.remove(os.path.join(root, name))
                     count += 1
-                    _LOGGER.debug("Startup cleanup: Deleted %s", item_path)
-                except Exception as e:
-                    _LOGGER.error("Failed to delete %s during startup cleanup: %s", item_path, e)
-        except Exception as e:
-            _LOGGER.error("Failed to clean up local folder: %s", e)
-
+                except OSError as err:
+                    _LOGGER.error("Failed to delete %s: %s", name, err)
         return count
 
     async def _cleanup_smb_staging(self) -> int:
@@ -215,6 +190,7 @@ class TidalDownloaderCoordinator(DataUpdateCoordinator):
             self.entry_data[CONF_ACCESS_TOKEN],
             self.entry_data.get(CONF_REFRESH_TOKEN),
             expiry_time,
+            self.entry_data.get("is_pkce", False),
         )
 
         # Set audio quality on the session based on user config
@@ -238,7 +214,9 @@ class TidalDownloaderCoordinator(DataUpdateCoordinator):
         if not is_valid:
             # Attempt token refresh
             try:
-                await self.hass.async_add_executor_job(self._session.token_refresh)
+                await self.hass.async_add_executor_job(
+                    self._session.token_refresh, self._session.refresh_token
+                )
                 _LOGGER.info("Tidal token refreshed successfully")
             except Exception as e:
                 _LOGGER.error("Failed to refresh Tidal token: %s", e)
@@ -307,7 +285,9 @@ class TidalDownloaderCoordinator(DataUpdateCoordinator):
             self._sync_status = "auth_error"
             # Try to refresh token
             try:
-                await self.hass.async_add_executor_job(self._session.token_refresh)
+                await self.hass.async_add_executor_job(
+                    self._session.token_refresh, self._session.refresh_token
+                )
                 _LOGGER.info("Token refreshed, retrying sync")
                 # Retry after refresh
                 return await self._async_update_data()

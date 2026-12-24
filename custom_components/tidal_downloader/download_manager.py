@@ -6,8 +6,12 @@ from collections import deque
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 import logging
+from pathlib import Path
+import re
+import subprocess
 from typing import Any, Callable, Awaitable, TYPE_CHECKING
 
+import requests
 import tidalapi
 
 from homeassistant.core import HomeAssistant
@@ -95,41 +99,29 @@ def test_ffmpeg_execution() -> tuple[bool, str]:
         return False, str(e)
 
 
-class TidalSessionWrapper:
-    """Wrapper to make tidalapi.Session compatible with tidal-dl-ng.
+class DownloadStopped(Exception):
+    """Downloads were disabled while an album was in progress."""
 
-    tidal-dl-ng's Download class expects a Tidal object with:
-    - session: tidalapi.Session
-    - stream_lock: threading.Lock for thread-safe stream fetching
-    - switch_to_atmos_session(): for Dolby Atmos downloads
-    - restore_normal_session(): to restore after Atmos
-    """
 
-    def __init__(self, session: tidalapi.Session) -> None:
-        """Initialize wrapper."""
-        import threading
+RETRY_AFTER = timedelta(hours=6)
 
-        self.session = session
-        self.stream_lock = threading.Lock()
-        self.is_atmos_session = False
-        self._original_client_id = None
-        self._original_client_secret = None
 
-    def switch_to_atmos_session(self) -> bool:
-        """Switch to Atmos credentials (stub - not implemented).
+def _safe_name(value: Any) -> str:
+    """Make a string usable as a single file or folder name."""
+    name = re.sub(r'[\\/:*?"<>|\x00-\x1f]', "_", str(value)).strip(" .")
+    return name[:150] or "_"
 
-        Real implementation would switch client_id/secret for Atmos streams.
-        For now, just return False to indicate Atmos not available.
-        """
-        _LOGGER.debug("switch_to_atmos_session called (stub - Atmos not supported)")
-        self.is_atmos_session = False
-        return False
 
-    def restore_normal_session(self, force: bool = False) -> bool:
-        """Restore normal session (stub - returns True to indicate success)."""
-        _LOGGER.debug("restore_normal_session called (stub)")
-        self.is_atmos_session = False
-        return True  # Return True to indicate "success" even though we didn't switch
+def _fill(template: str, values: dict[str, Any]) -> str:
+    """Fill a path template, sanitising each path component."""
+    parts = []
+    for part in template.split("/"):
+        if not part:
+            continue
+        for key, value in values.items():
+            part = part.replace("{" + key + "}", str(value))
+        parts.append(_safe_name(part))
+    return "/".join(parts)
 
 
 @dataclass
@@ -170,10 +162,8 @@ class DownloadManager:
         # Rate limiting - track timestamps of completed downloads
         self._download_timestamps: list[datetime] = []
 
-        # tidal-dl-ng components (initialized lazily)
-        self._download_engine = None
-        self._settings = None
-        self._media_type_enum = None
+        # Albums that failed recently (album_id -> time of failure)
+        self._failed: dict[int, datetime] = {}
 
         # Kill switch - initialize from coordinator if available
         self._downloads_enabled = coordinator.downloads_enabled if coordinator else True
@@ -181,15 +171,10 @@ class DownloadManager:
     def update_session(self, session: tidalapi.Session) -> None:
         """Update the Tidal session reference."""
         self._session = session
-        # Reset download engine to use new session
-        self._download_engine = None
 
     def update_options(self, options: dict[str, Any]) -> None:
-        """Update options and reset download engine."""
+        """Update options."""
         self._options = options
-        self._download_engine = None
-        self._settings = None
-        self._media_type_enum = None
 
     def _get_rate_limit_albums(self) -> int:
         """Get the max albums per period setting."""
@@ -229,161 +214,6 @@ class DownloadManager:
         """Record a download timestamp for rate limiting."""
         self._download_timestamps.append(datetime.now())
 
-    async def _ensure_download_engine(self) -> None:
-        """Initialize tidal-dl-ng download engine if needed."""
-        if self._download_engine is not None:
-            _LOGGER.warning("Download engine already initialized")
-            return
-
-        _LOGGER.warning("Initializing tidal-dl-ng download engine")
-
-        def _init_engine():
-            # Import tidal-dl-ng components
-            from tidal_dl_ng.download import Download
-            from tidal_dl_ng.config import Settings
-            from tidal_dl_ng.constants import MediaType
-            from rich.progress import Progress
-
-            # Create a dummy progress bar (tidal-dl-ng requires one)
-            # We use transient=True so it doesn't leave output
-            # Start the progress context so add_task() works
-            progress = Progress(transient=True, disable=True)
-            progress.start()  # Must be started for add_task() to work
-
-            # Configure tidal-dl-ng settings
-            settings = Settings()
-
-            # Map our quality setting to tidal-dl-ng format
-            quality_map = {
-                AudioQuality.LOW.value: "LOW",
-                AudioQuality.HIGH.value: "HIGH",
-                AudioQuality.LOSSLESS.value: "LOSSLESS",
-                AudioQuality.HI_RES.value: "HI_RES_LOSSLESS",
-            }
-
-            settings.data.quality_audio = quality_map.get(
-                self._options.get(CONF_AUDIO_QUALITY, AudioQuality.LOSSLESS.value),
-                "LOSSLESS",
-            )
-            settings.data.download_base_path = self._options.get(
-                CONF_DOWNLOAD_PATH, DEFAULT_DOWNLOAD_PATH
-            )
-            # FLAC extraction - converts M4A to FLAC (requires FFmpeg)
-            settings.data.extract_flac = self._options.get(CONF_EXTRACT_FLAC, True)
-            settings.data.skip_existing = True
-
-            # Set FFmpeg path (standard location in Home Assistant OS)
-            settings.data.path_binary_ffmpeg = "/usr/bin/ffmpeg"
-
-            # Folder template from config
-            # Available vars: {album_artist}, {album_title}, {album_year}, {album_id}
-            settings.data.fn_template_album = self._options.get(
-                CONF_FOLDER_TEMPLATE, DEFAULT_FOLDER_TEMPLATE
-            )
-
-            # Track filename template from config
-            # Available vars: {track_volume_num}, {track_num}, {track_title}, {artist_name}, {track_id}
-            # Note: tidal-dl-ng adds the file extension automatically
-            settings.data.fn_template_track = self._options.get(
-                CONF_FILE_TEMPLATE, DEFAULT_FILE_TEMPLATE
-            )
-
-            # Download cover art
-            settings.data.download_cover = self._options.get(CONF_DOWNLOAD_COVER, True)
-
-            # Wrap session for tidal-dl-ng compatibility
-            session_wrapper = TidalSessionWrapper(self._session)
-
-            # Create a second progress bar for overall progress
-            progress_overall = Progress(transient=True, disable=True)
-            progress_overall.start()
-
-            # Create threading events for abort/run control
-            import threading
-            event_abort = threading.Event()  # Not set = don't abort
-            event_run = threading.Event()
-            event_run.set()  # Set = running
-
-            # Initialize download engine with correct parameters
-            # Signature: __init__(tidal_obj, path_base, fn_logger, skip_existing, progress_gui, progress, progress_overall, event_abort, event_run)
-            download = Download(
-                tidal_obj=session_wrapper,
-                path_base=settings.data.download_base_path,
-                fn_logger=_LOGGER,
-                skip_existing=settings.data.skip_existing,
-                progress=progress,
-                progress_overall=progress_overall,
-                event_abort=event_abort,
-                event_run=event_run,
-            )
-
-            # Override the internal settings created by Download.__init__
-            # since it doesn't accept settings as a parameter
-            ffmpeg_available, ffmpeg_path = check_ffmpeg_available()
-
-            # Actually test FFmpeg execution
-            ffmpeg_works, ffmpeg_test_result = test_ffmpeg_execution()
-            _LOGGER.warning("FFmpeg execution test: works=%s, result=%s", ffmpeg_works, ffmpeg_test_result)
-
-            extract_flac = self._options.get(CONF_EXTRACT_FLAC, True) and ffmpeg_works
-
-            download.settings.data.extract_flac = extract_flac
-            download.settings.data.path_binary_ffmpeg = ffmpeg_path or "/usr/bin/ffmpeg"
-            download.settings.data.quality_audio = quality_map.get(
-                self._options.get(CONF_AUDIO_QUALITY, AudioQuality.LOSSLESS.value),
-                "LOSSLESS",
-            )
-            # tidal-dl-ng uses format_* not fn_template_*
-            download.settings.data.format_album = self._options.get(
-                CONF_FOLDER_TEMPLATE, DEFAULT_FOLDER_TEMPLATE
-            )
-            download.settings.data.format_track = self._options.get(
-                CONF_FILE_TEMPLATE, DEFAULT_FILE_TEMPLATE
-            )
-            download.settings.data.download_cover_album = self._options.get(CONF_DOWNLOAD_COVER, True)
-
-            # Save the settings to disk so tidal-dl-ng uses them
-            download.settings.save()
-
-            _LOGGER.warning(
-                "tidal-dl-ng config file: %s",
-                download.settings.file_path,
-            )
-            _LOGGER.warning(
-                "tidal-dl-ng settings applied and saved: extract_flac=%s, ffmpeg_path=%s, quality=%s, format_track=%s",
-                download.settings.data.extract_flac,
-                download.settings.data.path_binary_ffmpeg,
-                download.settings.data.quality_audio,
-                download.settings.data.format_track,
-            )
-
-            # Verify by reading the file back
-            try:
-                import json
-                with open(download.settings.file_path, 'r') as f:
-                    saved_config = json.load(f)
-                _LOGGER.warning(
-                    "Verified saved config - extract_flac=%s, path_binary_ffmpeg=%s",
-                    saved_config.get('extract_flac'),
-                    saved_config.get('path_binary_ffmpeg'),
-                )
-            except Exception as e:
-                _LOGGER.error("Failed to verify config file: %s", e)
-
-            if not ffmpeg_available and self._options.get(CONF_EXTRACT_FLAC, True):
-                _LOGGER.warning("FFmpeg not found - FLAC extraction disabled. Files will be saved as M4A.")
-
-            return download, settings, MediaType
-
-        try:
-            self._download_engine, self._settings, self._media_type_enum = await self.hass.async_add_executor_job(
-                _init_engine
-            )
-            _LOGGER.warning("tidal-dl-ng engine initialized successfully")
-        except Exception as e:
-            _LOGGER.error("Failed to initialize tidal-dl-ng engine: %s", e, exc_info=True)
-            raise
-
     async def queue_download(self, album: tidalapi.Album) -> None:
         """Add an album to the download queue."""
         task = DownloadTask(album=album)
@@ -407,7 +237,9 @@ class DownloadManager:
         # Start processing if not already running
         if not self._is_processing:
             _LOGGER.warning("Creating queue processing task")
-            self.hass.async_create_task(self._process_queue())
+            self.hass.async_create_background_task(
+                self._process_queue(), "tidal_downloader_queue"
+            )
 
     async def _process_queue(self) -> None:
         """Process download queue."""
@@ -426,8 +258,6 @@ class DownloadManager:
                 return
 
             _LOGGER.warning("Starting download queue processing, %d albums in queue", len(self._queue))
-            await self._ensure_download_engine()
-            _LOGGER.warning("Download engine initialized")
 
             while self._queue:
                 # Check kill switch before each download
@@ -464,14 +294,7 @@ class DownloadManager:
                     pass
 
                 # Calculate paths before download (needed for both success and failure cleanup)
-                folder_template = self._options.get(
-                    CONF_FOLDER_TEMPLATE, DEFAULT_FOLDER_TEMPLATE
-                )
-                album_folder = folder_template.replace(
-                    "{album_artist}", artist_name
-                ).replace("{album_title}", task.album.name).replace(
-                    "{album_year}", str(task.album.year) if task.album.year else ""
-                ).replace("{album_id}", str(task.album.id))
+                album_folder = self._album_folder(task.album)
                 local_album_path = f"{self._options.get(CONF_DOWNLOAD_PATH, DEFAULT_DOWNLOAD_PATH)}/{album_folder}"
 
                 _LOGGER.warning(
@@ -554,22 +377,6 @@ class DownloadManager:
                         e,
                     )
 
-                    # Clean up partial download files to ensure clean state for retry
-                    _LOGGER.warning(
-                        "Cleaning up partial download: %s",
-                        local_album_path,
-                    )
-                    try:
-                        await self.hass.async_add_executor_job(
-                            self._delete_local_album, local_album_path
-                        )
-                    except Exception as cleanup_error:
-                        _LOGGER.warning(
-                            "Could not clean up partial download %s: %s",
-                            local_album_path,
-                            cleanup_error,
-                        )
-
                 self._current_task = None
 
         finally:
@@ -584,60 +391,142 @@ class DownloadManager:
                     self._cleanup_empty_folders, download_path
                 )
 
-    async def _download_album(self, task: DownloadTask) -> None:
-        """Download a single album using tidal-dl-ng."""
-        album = task.album
-        _LOGGER.warning(
-            "Calling tidal-dl-ng to download album %s to %s",
-            album.id,
-            self._options.get(CONF_DOWNLOAD_PATH, DEFAULT_DOWNLOAD_PATH),
+    def _album_folder(self, album: tidalapi.Album) -> str:
+        """Return the album folder, relative to the download path."""
+        return _fill(
+            self._options.get(CONF_FOLDER_TEMPLATE, DEFAULT_FOLDER_TEMPLATE),
+            {
+                "album_artist": album.artist.name if album.artist else "Unknown Artist",
+                "album_title": album.name,
+                "album_year": album.year or "",
+                "album_id": album.id,
+            },
         )
 
-        # Run download in executor (blocking I/O)
-        # items() signature: items(file_template, media=None, media_id=None, media_type=None, ...)
+    async def _download_album(self, task: DownloadTask) -> None:
+        """Download a single album using tidalapi."""
         try:
-            # Combine folder template and file template into full path
-            folder_template = self._options.get(CONF_FOLDER_TEMPLATE, DEFAULT_FOLDER_TEMPLATE)
-            track_template = self._options.get(CONF_FILE_TEMPLATE, DEFAULT_FILE_TEMPLATE)
-            file_template = f"{folder_template}/{track_template}"
+            await self.hass.async_add_executor_job(self._download_album_sync, task)
+        except DownloadStopped:
+            raise
+        except Exception:
+            self._failed[task.album.id] = datetime.now()
+            raise
+        self._failed.pop(task.album.id, None)
 
-            # Pre-create album directory to avoid tidal-dl-ng errors
-            download_path = self._options.get(CONF_DOWNLOAD_PATH, DEFAULT_DOWNLOAD_PATH)
-            artist_name = album.artist.name if album.artist else "Unknown Artist"
-            album_folder = folder_template.replace("{album_artist}", artist_name).replace("{album_title}", album.name)
-            album_folder = album_folder.replace("{album_year}", str(album.year) if album.year else "").replace("{album_id}", str(album.id))
-            full_album_path = f"{download_path}/{album_folder}"
+    def _download_album_sync(self, task: DownloadTask) -> None:
+        """Download all tracks of an album (blocking)."""
+        album = task.album
+        base = self._options.get(CONF_DOWNLOAD_PATH, DEFAULT_DOWNLOAD_PATH)
+        folder = Path(base) / self._album_folder(album)
+        folder.mkdir(parents=True, exist_ok=True)
 
-            import os
-            os.makedirs(full_album_path, exist_ok=True)
-            _LOGGER.warning("Pre-created album directory: %s", full_album_path)
+        saved = 0
+        errors: list[str] = []
+        for track in album.tracks():
+            if not self._downloads_enabled:
+                raise DownloadStopped("Downloads disabled")
+            if not getattr(track, "available", True):
+                _LOGGER.warning("Track not available, skipping: %s", track.name)
+                continue
+            try:
+                self._download_track(album, track, folder)
+                saved += 1
+                task.progress = saved
+            except Exception as err:  # keep going with the other tracks
+                _LOGGER.error("Track %s failed: %s", track.name, err)
+                errors.append(f"{track.name}: {err}")
 
-            _LOGGER.warning(
-                "Executing tidal-dl-ng download.items(file_template='%s', media_id='%s', media_type=ALBUM, extract_flac=%s)",
-                file_template,
-                album.id,
-                self._download_engine.settings.data.extract_flac,
+        if errors or not saved:
+            raise RuntimeError(
+                f"{len(errors)} track(s) failed, {saved} saved. "
+                f"{errors[0] if errors else 'No available tracks'}"
             )
 
-            def _do_download():
-                # Log all relevant settings before download
-                _LOGGER.warning(
-                    "tidal-dl-ng settings check before download: extract_flac=%s, ffmpeg=%s, quality=%s",
-                    self._download_engine.settings.data.extract_flac,
-                    self._download_engine.settings.data.path_binary_ffmpeg,
-                    self._download_engine.settings.data.quality_audio,
-                )
-                return self._download_engine.items(
-                    file_template=file_template,
-                    media_id=str(album.id),
-                    media_type=self._media_type_enum.ALBUM,
-                )
+        if self._options.get(CONF_DOWNLOAD_COVER, True):
+            try:
+                response = requests.get(album.image(1280), timeout=30)
+                response.raise_for_status()
+                (folder / "cover.jpg").write_bytes(response.content)
+            except Exception as err:
+                _LOGGER.warning("Could not save cover: %s", err)
 
-            result = await self.hass.async_add_executor_job(_do_download)
-            _LOGGER.warning("tidal-dl-ng download call completed for album %s, result: %s", album.id, result)
-        except Exception as e:
-            _LOGGER.error("tidal-dl-ng download failed for album %s: %s", album.id, e, exc_info=True)
-            raise
+    def _download_track(self, album, track, folder: Path) -> None:
+        """Download, remux and tag one track (blocking)."""
+        artist = track.artist.name if track.artist else "Unknown Artist"
+        stem = _fill(
+            self._options.get(CONF_FILE_TEMPLATE, DEFAULT_FILE_TEMPLATE).replace("/", "_"),
+            {
+                "track_volume_num": track.volume_num,
+                "album_track_num": f"{track.track_num:02d}",
+                "track_num": f"{track.track_num:02d}",
+                "track_title": track.name,
+                "artist_name": artist,
+                "track_id": track.id,
+            },
+        )
+        extract = self._options.get(CONF_EXTRACT_FLAC, True)
+        found, ffmpeg = check_ffmpeg_available()
+        quality = self._options.get(CONF_AUDIO_QUALITY, AudioQuality.LOSSLESS.value)
+        lossless = quality in (AudioQuality.LOSSLESS.value, AudioQuality.HI_RES.value)
+        old_m4a = folder / f"{stem}.m4a"
+        # An .m4a left from a lossy download is replaced when FLAC is wanted
+        if (folder / f"{stem}.flac").exists() or (
+            old_m4a.exists() and not (lossless and extract and found)
+        ):
+            return
+
+        stream = track.get_stream()
+        manifest = stream.get_stream_manifest()
+        _LOGGER.warning(
+            "Stream for %s: asked %s, got %s (%s, %s bit, %s Hz)",
+            track.name, quality, stream.audio_quality, manifest.codecs,
+            stream.bit_depth, stream.sample_rate,
+        )
+        if manifest.is_encrypted:
+            raise RuntimeError("Tidal returned an encrypted stream - not supported")
+
+        raw = folder / f"{stem}.raw.part"
+        out = folder / f"{stem}.out.part"
+        try:
+            with raw.open("wb") as handle:
+                for url in manifest.get_urls():
+                    with requests.get(url, stream=True, timeout=60) as response:
+                        response.raise_for_status()
+                        for chunk in response.iter_content(1 << 16):
+                            handle.write(chunk)
+
+            native_flac = manifest.file_extension == ".flac"
+            is_flac = native_flac or "FLAC" in str(manifest.codecs).upper()
+            ext = ".flac" if native_flac or (is_flac and extract and found) else ".m4a"
+
+            if not found:
+                raw.replace(folder / f"{stem}{ext}")
+                return
+
+            tags = {
+                "title": track.name,
+                "artist": artist,
+                "album": album.name,
+                "album_artist": album.artist.name if album.artist else artist,
+                "track": track.track_num,
+                "disc": track.volume_num,
+                "date": album.year or "",
+            }
+            command = [ffmpeg, "-y", "-loglevel", "error", "-i", str(raw),
+                       "-map", "0:a", "-c", "copy"]
+            for key, value in tags.items():
+                command += ["-metadata", f"{key}={value}"]
+            command += ["-f", "flac" if ext == ".flac" else "mp4", str(out)]
+            result = subprocess.run(command, capture_output=True, text=True, timeout=300)
+            if result.returncode:
+                raise RuntimeError(f"ffmpeg: {result.stderr.strip()[-300:]}")
+            out.replace(folder / f"{stem}{ext}")
+            if ext == ".flac":
+                old_m4a.unlink(missing_ok=True)
+        finally:
+            raw.unlink(missing_ok=True)
+            out.unlink(missing_ok=True)
 
     async def resume_queue(self) -> None:
         """Resume processing the queue if items are waiting and not already processing.
@@ -649,7 +538,9 @@ class DownloadManager:
             _LOGGER.warning(
                 "Resuming queue processing: %d albums waiting", len(self._queue)
             )
-            self.hass.async_create_task(self._process_queue())
+            self.hass.async_create_background_task(
+                self._process_queue(), "tidal_downloader_queue"
+            )
 
     async def force_download(self, album_id: int) -> None:
         """Force download a specific album (even if already downloaded)."""
@@ -670,6 +561,11 @@ class DownloadManager:
     def queued_album_ids(self) -> set[int]:
         """Return set of album IDs currently in queue (including current download)."""
         ids = {task.album.id for task in self._queue}
+        # Do not let every sync retry an album that has just failed
+        ids |= {
+            album_id for album_id, when in self._failed.items()
+            if datetime.now() - when < RETRY_AFTER
+        }
         if self._current_task:
             ids.add(self._current_task.album.id)
         return ids
