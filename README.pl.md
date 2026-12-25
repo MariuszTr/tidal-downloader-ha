@@ -28,7 +28,7 @@ Niestandardowa integracja Home Assistant, która pobiera albumy z Twojego konta 
 
 1. Otwórz Marketplace w Home Assistant
 2. Menu z trzema kropkami → **Niestandardowe repozytoria**
-3. Dodaj adres tego repozytorium i wybierz kategorię **Integracja**
+3. Dodaj adres tego repozytorium
 4. Kliknij **Zainstaluj**
 5. Zrestartuj Home Assistant
 
