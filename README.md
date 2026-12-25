@@ -1,23 +1,26 @@
 # 🎵 Tidal Album Downloader for Home Assistant
 
-A Home Assistant custom integration that automatically downloads your Tidal favourite albums to a local directory or NAS.
+**English** | [Polski](README.pl.md)
+
+A Home Assistant custom integration that downloads albums from your Tidal account to a local directory or NAS. You pick the albums yourself, or let it download every new favourite automatically.
 
 ## ✨ Features
 
-- **Automatic Sync** - Monitors your Tidal favourites and automatically downloads new albums
-- **High Quality Audio** - Supports all Tidal quality tiers up to HiRes Lossless (24-bit/192kHz)
-- **FLAC Extraction** - Automatically extracts FLAC from M4A containers (requires FFmpeg)
-- **SMB/NAS Upload** - Optional automatic upload to network shares with atomic staging
-- **Resilient Transfers** - Automatic recovery from interrupted downloads and failed uploads
-- **Rate Limiting** - Configurable download limits to avoid API throttling
+- **Manual or automatic mode** - Pick a favourite album from a list, paste an album link, or enable **Auto Download**
+- **Lossless audio** - PKCE login, FLAC up to the quality Tidal serves for your account and the release
+- **Built-in download engine** - Uses `tidalapi` directly, with FFmpeg for FLAC extraction and tagging
+- **SMB/NAS Upload** - Optional upload to network shares with atomic staging
+- **Resilient transfers** - Request retries, per-track time limit, finished tracks are kept and skipped next time
+- **Rate Limiting** - Configurable album limit per time period
 - **Flexible Organization** - Customizable folder and filename templates
-- **Kill Switch** - Enable/disable downloads instantly via UI toggle
+- **Kill Switch** - Stop downloads instantly, even in the middle of a track
+- **Translations** - English and Polish
 
 ## 📋 Requirements
 
-- Home Assistant 2024.1 or newer
-- Tidal subscription (HiFi Plus required for HiRes quality)
-- FFmpeg (required for FLAC extraction, typically pre-installed on Home Assistant OS)
+- Home Assistant 2024.12 or newer
+- An active Tidal subscription
+- FFmpeg (for FLAC extraction and tags, pre-installed on Home Assistant OS)
 
 ## 📥 Installation
 
@@ -35,26 +38,36 @@ A Home Assistant custom integration that automatically downloads your Tidal favo
 2. Copy it to your Home Assistant `config/custom_components/` directory
 3. Restart Home Assistant
 
+### Upgrading from 1.0.x
+
+Remove the integration, replace all files, restart Home Assistant and add the integration again (the login method has changed). Use **Clear Download History** if you want to download albums again.
+
 ## ⚙️ Configuration
 
 1. Go to **Settings** → **Devices & Services** → **Add Integration**
-2. Search for **Tidal Downloader**
-3. Follow the OAuth flow to link your Tidal account
-4. Configure your download settings
+2. Search for **Tidal Album Downloader**
+3. Open the Tidal login link shown in the dialog and sign in
+4. You will land on an "Oops" page. Copy its **full address** and paste it into the dialog
+5. Configure your download settings
+
+> The address of the "Oops" page grants access to your account. Do not share it.
 
 ### Configuration Options
 
 | Option | Description | Default |
 |--------|-------------|---------|
 | **Local Download Path** | Directory for downloaded albums | `/config/media/tidal` |
-| **Audio Quality** | Quality level (Low/High/Lossless/HiRes) | Lossless |
-| **Polling Interval** | How often to check for new favourites (minutes) | 5 |
-| **Max Albums per Period** | Rate limit - max albums to download | 5 |
-| **Rate Limit Period** | Rate limit time window (hours) | 24 |
+| **Audio Quality** | Low / High / Lossless / HiRes Lossless | Lossless |
+| **Polling Interval** | How often favourites are refreshed (minutes) | 5 |
+| **Max Albums per Period** | Rate limit, 1-100 | 5 |
+| **Rate Limit Period** | Rate limit window, 1-24 hours | 24 |
 | **Folder Template** | Album folder structure | `{album_artist}/{album_title}` |
 | **File Template** | Track filename format | `{track_volume_num}-{album_track_num} - {track_title}` |
-| **Extract FLAC** | Convert M4A to FLAC | Enabled |
-| **Download Cover Art** | Include album artwork | Enabled |
+| **Extract FLAC** | Extract FLAC from MP4 containers | Enabled |
+| **Download Cover Art** | Save `cover.jpg` in the album folder | Enabled |
+| **Download Lyrics** | Not supported by the current engine (no effect) | Enabled |
+
+Tip: use a path under `/media` (for example `/media/tidal`) to see the files in the Media Browser and keep them out of `/config` backups.
 
 ### SMB/NAS Options
 
@@ -66,7 +79,7 @@ A Home Assistant custom integration that automatically downloads your Tidal favo
 | **SMB Username** | Login username |
 | **SMB Password** | Login password |
 | **SMB Path** | Subfolder within share |
-| **Delete Local After Upload** | Remove local files after successful upload |
+| **Delete Local After Upload** | Remove the local album folder after a successful upload |
 
 ### Template Variables
 
@@ -78,11 +91,32 @@ A Home Assistant custom integration that automatically downloads your Tidal favo
 
 **File templates:**
 - `{track_volume_num}` - Disc number
-- `{album_track_num}` - Track number
+- `{album_track_num}` or `{track_num}` - Track number
 - `{track_title}` - Track title
 - `{artist_name}` - Track artist
+- `{track_id}` - Tidal track ID
+
+Characters not allowed in file names are replaced with `_`.
+
+## ▶️ Downloading
+
+**Auto Download is off by default.** Make sure **Download Enabled** is on, then use one of these:
+
+- **From favourites:** select an album in **Favorite Album** and press **Download Selected Album**
+- **Any album:** call the action below with an album ID or link
+- **Everything new:** turn on **Auto Download** (this queues every favourite not downloaded yet)
+
+```yaml
+action: tidal_downloader.force_download
+data:
+  album_id: "https://tidal.com/album/123456789"
+```
+
+The rate limit applies to manual downloads too. Tracks that already exist on disk are skipped. An `.m4a` file is replaced when Lossless or HiRes is selected and a FLAC version is downloaded.
 
 ## 🎛️ Entities
+
+Entity names follow the Home Assistant system language. Sensor states are in English.
 
 ### Sensors
 
@@ -100,112 +134,85 @@ A Home Assistant custom integration that automatically downloads your Tidal favo
 
 | Entity | Description |
 |--------|-------------|
-| **Download Enabled** | Kill switch to enable/disable all downloads |
+| **Download Enabled** | Kill switch for all downloads |
+| **Auto Download** | Download new favourites automatically |
+
+### Select
+
+| Entity | Description |
+|--------|-------------|
+| **Favorite Album** | List of your favourite albums (selecting does not download) |
 
 ### Buttons
 
 | Entity | Description |
 |--------|-------------|
-| **Sync Now** | Trigger immediate sync |
-| **Clear Download History** | Reset history (allows re-downloading all) |
+| **Sync Now** | Refresh favourites |
+| **Download Selected Album** | Download the album chosen in the list |
+| **Clear Download History** | Forget which albums were downloaded |
 | **Clear Download Queue** | Remove pending downloads |
-| **Clear Local Files** | Delete all local downloads |
+| **Clear Local Files** | ⚠️ Delete **everything** in the download folder |
 | **Fix File Permissions** | Set open permissions on downloaded files |
 
 ## 🔌 Services
 
 | Service | Description |
 |---------|-------------|
-| `tidal_downloader.sync_now` | Trigger immediate sync |
-| `tidal_downloader.force_download` | Download specific album by ID |
+| `tidal_downloader.sync_now` | Refresh favourites now |
+| `tidal_downloader.force_download` | Download an album by ID or link |
 | `tidal_downloader.clear_history` | Reset download history |
 | `tidal_downloader.clear_queue` | Clear pending downloads |
-| `tidal_downloader.clear_local_files` | Delete local files |
+| `tidal_downloader.clear_local_files` | ⚠️ Delete everything in the download folder |
 | `tidal_downloader.fix_permissions` | Fix file permissions |
 
 ## 🛡️ Reliability & Recovery
 
-The integration is designed to handle interruptions gracefully and ensure your NAS stays in sync with your Tidal collection.
+| Scenario | Behavior |
+|----------|----------|
+| Network stall | The request is retried, up to 3 attempts |
+| Track takes over 10 minutes | The track fails, the remaining tracks continue |
+| Some tracks fail | Finished tracks are kept, the album is not marked as downloaded |
+| Failed album, Auto Download on | Retried automatically after 6 hours |
+| Failed album, manual mode | Start the download again |
+| HA restart mid-download | Unfinished `.part` files are removed, finished tracks are kept |
+| HA restart mid-upload | The SMB `.staging` folder is cleared |
+| NAS offline during upload | Local files are kept; Auto Download retries on the next sync, in manual mode start it again |
 
-### Startup Cleanup
-
-On Home Assistant restart, the integration automatically:
-- Clears any incomplete downloads from the local staging folder
-- Removes any incomplete uploads from the SMB `.staging` folder
-- Albums that weren't fully synced will automatically re-download on the next sync cycle
+The queue and the rate limit counter are kept in memory, so a restart or a change of options resets them.
 
 ### SMB Staging Folder
 
-To prevent partial albums appearing on your NAS, uploads use a staging approach:
-1. Files are first uploaded to a `.staging` folder on the NAS
-2. Only when the upload is 100% complete, the album is moved to its final location
-3. If interrupted, the staging folder is cleaned up on next startup
-
-### NAS Unavailable Handling
-
-If the NAS is unavailable during upload:
-- Local files are kept intact
-- The album is **not** marked as downloaded (doesn't count against rate limit)
-- On the next sync cycle (default: 5 minutes), the upload is automatically retried
-- Retries continue each sync cycle until the NAS becomes available
-
-| Scenario | Behavior |
-|----------|----------|
-| HA restart mid-download | Local files cleared, album re-downloads |
-| HA restart mid-upload | Staging folder cleared, album re-downloads |
-| Tidal fails mid-download | Partial files cleaned up, retry on next sync |
-| NAS offline during upload | Local files kept, retry upload on next sync |
-| NAS stays offline | Continues retrying upload each sync cycle |
+Files are uploaded to a `.staging` folder on the NAS first and moved to their final location only when the upload is complete.
 
 ## 🎧 Audio Quality Notes
 
-| Setting | Quality | Requirements |
-|---------|---------|--------------|
-| Low | 96 kbps AAC | Any Tidal subscription |
-| High | 320 kbps AAC | Any Tidal subscription |
-| Lossless | 16-bit/44.1kHz FLAC | Tidal HiFi or HiFi Plus |
-| HiRes Lossless | 24-bit/192kHz FLAC | Tidal HiFi Plus |
+| Setting | Format |
+|---------|--------|
+| Low | 96 kbps AAC (`.m4a`) |
+| High | 320 kbps AAC (`.m4a`) |
+| Lossless | 16-bit/44.1 kHz FLAC |
+| HiRes Lossless | Up to 24-bit/192 kHz FLAC, when available |
 
-**Note:** Actual quality depends on what's available for each album. Not all albums have HiRes versions.
+The actual quality depends on your subscription and the release. The log shows what was requested and what Tidal returned for each track. Encrypted streams are not supported.
 
 ## 🔧 Troubleshooting
 
-### Files downloading as M4A instead of FLAC
-- Ensure FFmpeg is installed and working (check the FFmpeg Status sensor)
-- Verify "Extract FLAC" is enabled in settings
+To see the integration's log in the Terminal add-on:
 
-### Downloads stuck at 320kbps
-- Check your Tidal subscription tier supports your selected quality
-- Verify the Audio Quality setting in the integration options
-- Some albums may not have lossless/HiRes versions available
+```bash
+ha core logs -n 3000 | grep -i tidal
+```
 
-### SMB upload not working
-- Verify server IP/hostname is correct
-- Check credentials are valid
-- Ensure the share name exists and is accessible
-- Check Home Assistant logs for detailed error messages
-- Look for files in the `.staging` folder on your NAS (indicates upload started but didn't complete)
-
-### Albums stuck in local folder
-- If SMB is enabled and albums remain in the local folder, the NAS upload likely failed
-- Check NAS connectivity and credentials
-- The integration will automatically retry uploads on each sync cycle
-- Check logs for "SMB upload FAILED" messages
-
-### Downloads failing / Tidal connection issues
-- If Tidal is unavailable or a download fails, partial files are automatically cleaned up
-- The album will be retried on the next sync cycle
-- Check logs for "Failed to download" messages with specific error details
-- Verify your Tidal session is still valid (may need to re-authenticate)
-
-### Rate limit reached
-- The integration respects configurable rate limits to avoid API issues
-- Wait for the rate limit period to reset, or adjust settings
+- **`got HIGH` / files are M4A:** remove the integration and add it again (PKCE login), and check your subscription
+- **`got LOSSLESS` but the file is M4A:** check **Extract FLAC** and the FFmpeg Status sensor
+- **FLAC files seem small:** FLAC size depends on the music; quiet recordings compress very well
+- **Album incomplete:** look for `ERROR` entries, then start the same album again
+- **Rate limit reached:** wait, or raise the limit in the options
+- **SMB upload fails:** check the server, share and credentials; look for "SMB upload FAILED"
 
 ## 📦 Dependencies
 
-- [tidalapi](https://github.com/tamland/python-tidal) (>=0.8.8) - Tidal API access
-- [tidal-dl-ng](https://github.com/exislow/tidal-dl-ng) (>=0.31.4) - Download engine
+- [tidalapi](https://github.com/tamland/python-tidal) (>=0.8.8) - Tidal API access and streams
 - [smbprotocol](https://github.com/jborean93/smbprotocol) (>=1.10.0) - SMB/NAS support
 
 ## ⚠️ Disclaimer
@@ -216,10 +223,10 @@ If the NAS is unavailable during upload:
 
 - This software is provided for **personal, non-commercial use only**
 - Users are solely responsible for ensuring their use complies with Tidal's [Terms of Service](https://tidal.com/terms)
+- Downloading outside the official apps may break those terms and put your account at risk
 - Downloaded content remains subject to Tidal's licensing agreements and copyright protections
 - This tool is intended for users with valid, paid Tidal subscriptions to access content they are entitled to
 - The authors do not condone or support piracy or unauthorized distribution of copyrighted material
-- By using this software, you acknowledge that you have read and agree to Tidal's Terms of Service
 
 ### No Warranty
 
@@ -236,7 +243,6 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 ## 🙏 Acknowledgements
 
 - [tidalapi](https://github.com/tamland/python-tidal) - Python API for Tidal
-- [tidal-dl-ng](https://github.com/exislow/tidal-dl-ng) - Tidal download engine
 
 ## ☕ Support
 
