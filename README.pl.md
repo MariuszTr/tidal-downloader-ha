@@ -24,9 +24,9 @@ Niestandardowa integracja Home Assistant, która pobiera albumy z Twojego konta 
 
 ## 📥 Instalacja
 
-### HACS (zalecane)
+### Marketplace (zalecane)
 
-1. Otwórz HACS w Home Assistant
+1. Otwórz Marketplace w Home Assistant
 2. Menu z trzema kropkami → **Niestandardowe repozytoria**
 3. Dodaj adres tego repozytorium i wybierz kategorię **Integracja**
 4. Kliknij **Zainstaluj**
