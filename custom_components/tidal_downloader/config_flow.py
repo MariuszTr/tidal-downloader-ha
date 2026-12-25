@@ -24,7 +24,6 @@ from .const import (
     CONF_FOLDER_TEMPLATE,
     CONF_FILE_TEMPLATE,
     CONF_EXTRACT_FLAC,
-    CONF_DOWNLOAD_LYRICS,
     CONF_DOWNLOAD_COVER,
     CONF_RATE_LIMIT_ALBUMS,
     CONF_RATE_LIMIT_HOURS,
@@ -147,7 +146,6 @@ class TidalDownloaderConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                             CONF_FILE_TEMPLATE, DEFAULT_FILE_TEMPLATE
                         ),
                         CONF_EXTRACT_FLAC: user_input.get(CONF_EXTRACT_FLAC, True),
-                        CONF_DOWNLOAD_LYRICS: user_input.get(CONF_DOWNLOAD_LYRICS, True),
                         CONF_DOWNLOAD_COVER: user_input.get(CONF_DOWNLOAD_COVER, True),
                         # SMB/NAS settings
                         CONF_SMB_ENABLED: user_input.get(CONF_SMB_ENABLED, False),
@@ -184,7 +182,6 @@ class TidalDownloaderConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     CONF_FILE_TEMPLATE, default=DEFAULT_FILE_TEMPLATE
                 ): cv.string,
                 vol.Optional(CONF_EXTRACT_FLAC, default=True): cv.boolean,
-                vol.Optional(CONF_DOWNLOAD_LYRICS, default=True): cv.boolean,
                 vol.Optional(CONF_DOWNLOAD_COVER, default=True): cv.boolean,
                 # SMB/NAS settings
                 vol.Optional(CONF_SMB_ENABLED, default=False): cv.boolean,
@@ -283,10 +280,6 @@ class TidalDownloaderOptionsFlowHandler(config_entries.OptionsFlow):
                 vol.Optional(
                     CONF_EXTRACT_FLAC,
                     default=current_options.get(CONF_EXTRACT_FLAC, True),
-                ): cv.boolean,
-                vol.Optional(
-                    CONF_DOWNLOAD_LYRICS,
-                    default=current_options.get(CONF_DOWNLOAD_LYRICS, True),
                 ): cv.boolean,
                 vol.Optional(
                     CONF_DOWNLOAD_COVER,
