@@ -157,5 +157,37 @@
     "no_album_selected": {
       "message": "Najpierw wybierz album z listy „Ulubiony album”"
     }
+  },
+  "services": {
+    "sync_now": {
+      "name": "Synchronizuj teraz",
+      "description": "Odświeża listę ulubionych albumów z Tidal"
+    },
+    "force_download": {
+      "name": "Pobierz album",
+      "description": "Pobiera wskazany album, także jeśli był już pobrany",
+      "fields": {
+        "album_id": {
+          "name": "Numer lub link albumu",
+          "description": "Numer albumu w Tidal albo link do albumu"
+        }
+      }
+    },
+    "clear_history": {
+      "name": "Wyczyść historię pobierania",
+      "description": "Usuwa informację o tym, które albumy zostały pobrane"
+    },
+    "fix_permissions": {
+      "name": "Napraw uprawnienia plików",
+      "description": "Nadaje pobranym plikom otwarte uprawnienia (777/666)"
+    },
+    "clear_local_files": {
+      "name": "Usuń pliki lokalne",
+      "description": "Usuwa wszystkie pliki i foldery z katalogu pobierania"
+    },
+    "clear_queue": {
+      "name": "Wyczyść kolejkę pobierania",
+      "description": "Usuwa z kolejki wszystkie oczekujące albumy"
+    }
   }
 }
