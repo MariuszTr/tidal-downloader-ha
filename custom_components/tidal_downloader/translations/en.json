@@ -96,5 +96,71 @@
       "invalid_path": "Invalid path. Directory does not exist or is not writable.",
       "smb_connection_failed": "Failed to connect to SMB server. Check server, share, and credentials."
     }
+  },
+  "entity": {
+    "sensor": {
+      "sync_status": {
+        "name": "Sync Status"
+      },
+      "queue_count": {
+        "name": "Download Queue",
+        "unit_of_measurement": "albums"
+      },
+      "downloaded_count": {
+        "name": "Downloaded Albums",
+        "unit_of_measurement": "albums"
+      },
+      "last_sync": {
+        "name": "Last Sync"
+      },
+      "current_download": {
+        "name": "Current Download"
+      },
+      "rate_limit": {
+        "name": "Rate Limit Remaining",
+        "unit_of_measurement": "albums"
+      },
+      "ffmpeg_status": {
+        "name": "FFmpeg Status"
+      }
+    },
+    "button": {
+      "sync_now": {
+        "name": "Sync Now"
+      },
+      "clear_history": {
+        "name": "Clear Download History"
+      },
+      "clear_queue": {
+        "name": "Clear Download Queue"
+      },
+      "clear_local_files": {
+        "name": "Clear Local Files"
+      },
+      "fix_permissions": {
+        "name": "Fix File Permissions"
+      },
+      "download_selected": {
+        "name": "Download Selected Album"
+      }
+    },
+    "switch": {
+      "download_enabled": {
+        "name": "Download Enabled"
+      },
+      "auto_download": {
+        "name": "Auto Download"
+      }
+    },
+    "select": {
+      "favorite_album": {
+        "name": "Favorite Album"
+      }
+    }
+  },
+  "exceptions": {
+    "no_album_selected": {
+      "message": "Pick an album in the Favorite Album list first"
+    }
   }
 }

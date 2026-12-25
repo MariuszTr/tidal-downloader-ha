@@ -96,5 +96,71 @@
       "invalid_path": "Nieprawidłowa ścieżka. Katalog nie istnieje lub nie można w nim zapisywać.",
       "smb_connection_failed": "Nie udało się połączyć z serwerem SMB. Sprawdź serwer, udział i dane logowania."
     }
+  },
+  "entity": {
+    "sensor": {
+      "sync_status": {
+        "name": "Status synchronizacji"
+      },
+      "queue_count": {
+        "name": "Kolejka pobierania",
+        "unit_of_measurement": "alb."
+      },
+      "downloaded_count": {
+        "name": "Pobrane albumy",
+        "unit_of_measurement": "alb."
+      },
+      "last_sync": {
+        "name": "Ostatnia synchronizacja"
+      },
+      "current_download": {
+        "name": "Obecnie pobierany"
+      },
+      "rate_limit": {
+        "name": "Pozostały limit pobrań",
+        "unit_of_measurement": "alb."
+      },
+      "ffmpeg_status": {
+        "name": "Status FFmpeg"
+      }
+    },
+    "button": {
+      "sync_now": {
+        "name": "Synchronizuj teraz"
+      },
+      "clear_history": {
+        "name": "Wyczyść historię pobierania"
+      },
+      "clear_queue": {
+        "name": "Wyczyść kolejkę pobierania"
+      },
+      "clear_local_files": {
+        "name": "Usuń pliki lokalne"
+      },
+      "fix_permissions": {
+        "name": "Napraw uprawnienia plików"
+      },
+      "download_selected": {
+        "name": "Pobierz wybrany album"
+      }
+    },
+    "switch": {
+      "download_enabled": {
+        "name": "Pobieranie włączone"
+      },
+      "auto_download": {
+        "name": "Automatyczne pobieranie"
+      }
+    },
+    "select": {
+      "favorite_album": {
+        "name": "Ulubiony album"
+      }
+    }
+  },
+  "exceptions": {
+    "no_album_selected": {
+      "message": "Najpierw wybierz album z listy „Ulubiony album”"
+    }
   }
 }
