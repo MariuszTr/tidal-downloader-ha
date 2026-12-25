@@ -73,7 +73,7 @@ class TidalSyncStatusSensor(TidalBaseSensor):
     ) -> None:
         """Initialize the sensor."""
         super().__init__(coordinator, entry, "sync_status")
-        self._attr_name = "Sync Status"
+        self._attr_translation_key = "sync_status"
         self._attr_icon = "mdi:sync"
 
     @property
@@ -94,9 +94,8 @@ class TidalQueueCountSensor(TidalBaseSensor):
         """Initialize the sensor."""
         super().__init__(coordinator, entry, "queue_count")
         self._download_manager = download_manager
-        self._attr_name = "Download Queue"
+        self._attr_translation_key = "queue_count"
         self._attr_icon = "mdi:playlist-music"
-        self._attr_native_unit_of_measurement = "albums"
 
     @property
     def native_value(self) -> int:
@@ -127,9 +126,8 @@ class TidalDownloadedCountSensor(TidalBaseSensor):
     ) -> None:
         """Initialize the sensor."""
         super().__init__(coordinator, entry, "downloaded_count")
-        self._attr_name = "Downloaded Albums"
+        self._attr_translation_key = "downloaded_count"
         self._attr_icon = "mdi:download-circle"
-        self._attr_native_unit_of_measurement = "albums"
 
     @property
     def native_value(self) -> int:
@@ -147,7 +145,7 @@ class TidalLastSyncSensor(TidalBaseSensor):
     ) -> None:
         """Initialize the sensor."""
         super().__init__(coordinator, entry, "last_sync")
-        self._attr_name = "Last Sync"
+        self._attr_translation_key = "last_sync"
         self._attr_icon = "mdi:clock-outline"
         self._attr_device_class = SensorDeviceClass.TIMESTAMP
 
@@ -169,7 +167,7 @@ class TidalCurrentDownloadSensor(TidalBaseSensor):
         """Initialize the sensor."""
         super().__init__(coordinator, entry, "current_download")
         self._download_manager = download_manager
-        self._attr_name = "Current Download"
+        self._attr_translation_key = "current_download"
         self._attr_icon = "mdi:download"
 
     @property
@@ -190,9 +188,8 @@ class TidalRateLimitSensor(TidalBaseSensor):
         """Initialize the sensor."""
         super().__init__(coordinator, entry, "rate_limit")
         self._download_manager = download_manager
-        self._attr_name = "Rate Limit Remaining"
+        self._attr_translation_key = "rate_limit"
         self._attr_icon = "mdi:speedometer"
-        self._attr_native_unit_of_measurement = "albums"
 
     @property
     def native_value(self) -> int:
@@ -221,7 +218,7 @@ class TidalFFmpegStatusSensor(TidalBaseSensor):
         """Initialize the sensor."""
         super().__init__(coordinator, entry, "ffmpeg_status")
         self._download_manager = download_manager
-        self._attr_name = "FFmpeg Status"
+        self._attr_translation_key = "ffmpeg_status"
         self._attr_icon = "mdi:video-check"
         self._attr_entity_category = EntityCategory.DIAGNOSTIC
 

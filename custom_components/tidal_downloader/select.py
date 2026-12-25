@@ -30,7 +30,7 @@ class TidalFavoriteAlbumSelect(CoordinatorEntity, SelectEntity):
     """List of favourite albums."""
 
     _attr_has_entity_name = True
-    _attr_name = "Favorite Album"
+    _attr_translation_key = "favorite_album"
     _attr_icon = "mdi:album"
 
     def __init__(self, coordinator, entry: ConfigEntry) -> None:

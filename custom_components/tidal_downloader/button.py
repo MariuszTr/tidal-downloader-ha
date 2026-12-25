@@ -65,7 +65,7 @@ class TidalSyncNowButton(TidalBaseButton):
         """Initialize the button."""
         super().__init__(entry, "sync_now_button")
         self._coordinator = coordinator
-        self._attr_name = "Sync Now"
+        self._attr_translation_key = "sync_now"
         self._attr_icon = "mdi:sync"
 
     async def async_press(self) -> None:
@@ -84,7 +84,7 @@ class TidalClearHistoryButton(TidalBaseButton):
         """Initialize the button."""
         super().__init__(entry, "clear_history_button")
         self._coordinator = coordinator
-        self._attr_name = "Clear Download History"
+        self._attr_translation_key = "clear_history"
         self._attr_icon = "mdi:history"
         self._attr_entity_category = EntityCategory.CONFIG
 
@@ -104,7 +104,7 @@ class TidalClearQueueButton(TidalBaseButton):
         """Initialize the button."""
         super().__init__(entry, "clear_queue_button")
         self._download_manager = download_manager
-        self._attr_name = "Clear Download Queue"
+        self._attr_translation_key = "clear_queue"
         self._attr_icon = "mdi:playlist-remove"
         self._attr_entity_category = EntityCategory.CONFIG
 
@@ -124,7 +124,7 @@ class TidalClearLocalFilesButton(TidalBaseButton):
         """Initialize the button."""
         super().__init__(entry, "clear_local_files_button")
         self._download_manager = download_manager
-        self._attr_name = "Clear Local Files"
+        self._attr_translation_key = "clear_local_files"
         self._attr_icon = "mdi:folder-remove"
         self._attr_entity_category = EntityCategory.CONFIG
 
@@ -144,7 +144,7 @@ class TidalFixPermissionsButton(TidalBaseButton):
         """Initialize the button."""
         super().__init__(entry, "fix_permissions_button")
         self._download_manager = download_manager
-        self._attr_name = "Fix File Permissions"
+        self._attr_translation_key = "fix_permissions"
         self._attr_icon = "mdi:lock-open"
         self._attr_entity_category = EntityCategory.CONFIG
 
@@ -161,11 +161,13 @@ class TidalDownloadSelectedButton(TidalBaseButton):
         super().__init__(entry, "download_selected_button")
         self._coordinator = coordinator
         self._download_manager = download_manager
-        self._attr_name = "Download Selected Album"
+        self._attr_translation_key = "download_selected"
         self._attr_icon = "mdi:download-circle"
 
     async def async_press(self) -> None:
         """Handle button press."""
         if self._coordinator.selected_album_id is None:
-            raise HomeAssistantError("Pick an album in the Favorite Album list first")
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="no_album_selected"
+            )
         await self._download_manager.force_download(self._coordinator.selected_album_id)
