@@ -4,7 +4,7 @@
   "version": "1.4.0",
   "codeowners": [],
   "config_flow": true,
-  "documentation": "https://github.com/your-repo/tidal-downloader",
+  "documentation": "https://github.com/MariuszTr/tidal-downloader-ha",
   "iot_class": "cloud_polling",
   "requirements": [
     "tidalapi>=0.8.8",
