@@ -123,6 +123,7 @@ Other SMB options: server, share, username, password, path.
 - Downloaded album IDs and switch states are stored in `.storage/`
 - OAuth tokens are stored in config entry data (plain JSON in `.storage/`, not encrypted)
 - Never log stream URLs, redirect URLs or tokens
+- Action names and descriptions live in translations under `services`; `services.yaml` holds only fields and selectors
 - Entity names use `translation_key`; add every new key to `strings.json`, `en.json` and `pl.json`
 - Placeholders must be identical in all languages
 - Counter sensors have no unit, because Polish plural forms cannot be expressed as a fixed unit
