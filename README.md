@@ -24,9 +24,9 @@ A Home Assistant custom integration that downloads albums from your Tidal accoun
 
 ## 📥 Installation
 
-### HACS (Recommended)
+### Marketplace (Recommended)
 
-1. Open HACS in Home Assistant
+1. Open Marketplace in Home Assistant
 2. Click the three dots menu → **Custom repositories**
 3. Add this repository URL and select **Integration** as the category
 4. Click **Install**
