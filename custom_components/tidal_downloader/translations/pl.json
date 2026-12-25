@@ -103,12 +103,10 @@
         "name": "Status synchronizacji"
       },
       "queue_count": {
-        "name": "Kolejka pobierania",
-        "unit_of_measurement": "alb."
+        "name": "Kolejka pobierania"
       },
       "downloaded_count": {
-        "name": "Pobrane albumy",
-        "unit_of_measurement": "alb."
+        "name": "Pobrane albumy"
       },
       "last_sync": {
         "name": "Ostatnia synchronizacja"
@@ -117,8 +115,7 @@
         "name": "Obecnie pobierany"
       },
       "rate_limit": {
-        "name": "Pozostały limit pobrań",
-        "unit_of_measurement": "alb."
+        "name": "Pozostały limit pobrań"
       },
       "ffmpeg_status": {
         "name": "Status FFmpeg"

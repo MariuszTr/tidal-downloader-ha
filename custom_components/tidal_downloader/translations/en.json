@@ -103,12 +103,10 @@
         "name": "Sync Status"
       },
       "queue_count": {
-        "name": "Download Queue",
-        "unit_of_measurement": "albums"
+        "name": "Download Queue"
       },
       "downloaded_count": {
-        "name": "Downloaded Albums",
-        "unit_of_measurement": "albums"
+        "name": "Downloaded Albums"
       },
       "last_sync": {
         "name": "Last Sync"
@@ -117,8 +115,7 @@
         "name": "Current Download"
       },
       "rate_limit": {
-        "name": "Rate Limit Remaining",
-        "unit_of_measurement": "albums"
+        "name": "Rate Limit Remaining"
       },
       "ffmpeg_status": {
         "name": "FFmpeg Status"
