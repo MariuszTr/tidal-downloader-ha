@@ -62,7 +62,6 @@ custom_components/
 ### Other
 - **Rate limiting**: max albums (X) per period (Y hours), also applies to manual downloads; kept in memory
 - **Kill switch**: stops downloads, also in the middle of a track (`DownloadStopped`)
-- Lyrics option exists in the UI but is not implemented
 - Cover art is saved as `cover.jpg`, not embedded
 
 ### File Organization
@@ -113,7 +112,6 @@ custom_components/
 | File Template | `{track_volume_num}-{album_track_num} - {track_title}` |
 | Extract FLAC | true |
 | Download Cover | true |
-| Download Lyrics (no effect) | true |
 | SMB Enabled | false |
 | SMB Delete After Upload | false |
 

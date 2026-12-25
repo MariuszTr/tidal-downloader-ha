@@ -65,7 +65,6 @@ Usuń integrację, podmień wszystkie pliki, zrestartuj Home Assistant i dodaj i
 | **Szablon nazwy pliku** | Format nazwy utworu | `{track_volume_num}-{album_track_num} - {track_title}` |
 | **Wyodrębniaj FLAC z MP4** | Zapisuje FLAC z kontenera MP4 | Włączone |
 | **Pobieraj okładkę** | Zapisuje `cover.jpg` w folderze albumu | Włączone |
-| **Pobieraj teksty utworów** | Obecny silnik tego nie obsługuje (opcja nie działa) | Włączone |
 
 Wskazówka: ustaw ścieżkę w `/media` (np. `/media/tidal`), aby pliki były widoczne w przeglądarce mediów i nie trafiały do kopii zapasowych `/config`.
 

@@ -65,7 +65,6 @@ Remove the integration, replace all files, restart Home Assistant and add the in
 | **File Template** | Track filename format | `{track_volume_num}-{album_track_num} - {track_title}` |
 | **Extract FLAC** | Extract FLAC from MP4 containers | Enabled |
 | **Download Cover Art** | Save `cover.jpg` in the album folder | Enabled |
-| **Download Lyrics** | Not supported by the current engine (no effect) | Enabled |
 
 Tip: use a path under `/media` (for example `/media/tidal`) to see the files in the Media Browser and keep them out of `/config` backups.
 
