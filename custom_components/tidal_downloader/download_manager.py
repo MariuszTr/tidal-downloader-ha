@@ -656,8 +656,12 @@ class DownloadManager:
 
     @property
     def rate_limit_remaining(self) -> int:
-        """Return number of downloads remaining in current period."""
-        return self._get_rate_limit_remaining()
+        """Return remaining downloads, counting the album being downloaded."""
+        remaining = self._get_rate_limit_remaining()
+        # Show the slot as taken at once; it comes back if the download fails
+        if self._current_task:
+            remaining -= 1
+        return max(remaining, 0)
 
     @property
     def rate_limit_reset_time(self) -> datetime | None:
