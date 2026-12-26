@@ -164,6 +164,9 @@ class DownloadManager:
         # Rate limiting - track timestamps of completed downloads
         self._download_timestamps: list[datetime] = []
 
+        # Called after every change of queue or download state
+        self.on_change: Callable[[], None] | None = None
+
         # Albums that failed recently (album_id -> time of failure)
         self._failed: dict[int, datetime] = {}
 
@@ -216,10 +219,16 @@ class DownloadManager:
         """Record a download timestamp for rate limiting."""
         self._download_timestamps.append(datetime.now())
 
+    def _changed(self) -> None:
+        """Tell the entities to re-read the current state."""
+        if self.on_change:
+            self.on_change()
+
     async def queue_download(self, album: tidalapi.Album) -> None:
         """Add an album to the download queue."""
         task = DownloadTask(album=album)
         self._queue.append(task)
+        self._changed()
 
         artist_name = "Unknown Artist"
         try:
@@ -287,6 +296,7 @@ class DownloadManager:
                 task = self._queue.popleft()
                 self._current_task = task
                 task.status = "downloading"
+                self._changed()
 
                 artist_name = "Unknown Artist"
                 try:
@@ -380,9 +390,11 @@ class DownloadManager:
                     )
 
                 self._current_task = None
+                self._changed()
 
         finally:
             self._is_processing = False
+            self._changed()
             _LOGGER.warning("Download queue processing finished")
 
             # Clean up empty folders if delete after SMB upload is enabled
@@ -619,6 +631,7 @@ class DownloadManager:
         """Clear the download queue. Returns number of items cleared."""
         count = len(self._queue)
         self._queue.clear()
+        self._changed()
         _LOGGER.warning("Download queue cleared (%d items removed)", count)
         return count
 

@@ -362,6 +362,8 @@ class TidalDownloaderCoordinator(DataUpdateCoordinator):
         self._downloaded_albums.clear()
         await self._save_downloaded_albums()
         _LOGGER.warning("Download history cleared (%d albums removed)", count)
+        # Show the new count at once, even if the refresh below is slow or fails
+        self.async_update_listeners()
         # Force refresh to update sensors and trigger new downloads
         await self.async_refresh()
 
