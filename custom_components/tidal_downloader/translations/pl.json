@@ -117,6 +117,9 @@
       },
       "ffmpeg_status": {
         "name": "Status FFmpeg"
+      },
+      "current_track": {
+        "name": "Obecnie pobierany utwór"
       }
     },
     "button": {
