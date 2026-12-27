@@ -152,7 +152,10 @@
     },
     "select": {
       "favorite_album": {
-        "name": "Favorite Album"
+        "name": "Favorite Album",
+        "state": {
+          "choose_album": "Choose an album…"
+        }
       }
     }
   },
