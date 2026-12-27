@@ -35,6 +35,7 @@ async def async_setup_entry(
         TidalLastSyncSensor(coordinator, entry),
         TidalCurrentDownloadSensor(coordinator, download_manager, entry),
         TidalRateLimitSensor(coordinator, download_manager, entry),
+        TidalCurrentTrackSensor(coordinator, download_manager, entry),
         TidalFFmpegStatusSensor(coordinator, download_manager, entry),
     ]
 
@@ -174,6 +175,38 @@ class TidalCurrentDownloadSensor(TidalBaseSensor):
     def native_value(self) -> str:
         """Return currently downloading album."""
         return self._download_manager.current_download or "None"
+
+
+class TidalCurrentTrackSensor(TidalBaseSensor):
+    """Sensor for the track being downloaded."""
+
+    def __init__(
+        self,
+        coordinator: TidalDownloaderCoordinator,
+        download_manager: DownloadManager,
+        entry: ConfigEntry,
+    ) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator, entry, "current_track")
+        self._download_manager = download_manager
+        self._attr_translation_key = "current_track"
+        self._attr_icon = "mdi:music-note"
+
+    @property
+    def native_value(self) -> str:
+        """Return the current track."""
+        return self._download_manager.current_track or "None"
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return the position within the album."""
+        number = self._download_manager.current_track_number
+        total = self._download_manager.total_tracks
+        return {
+            "track_number": number,
+            "total_tracks": total,
+            "progress": f"{number}/{total}" if number else None,
+        }
 
 
 class TidalRateLimitSensor(TidalBaseSensor):

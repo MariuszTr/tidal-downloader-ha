@@ -164,6 +164,11 @@ class DownloadManager:
         # Rate limiting - track timestamps of completed downloads
         self._download_timestamps: list[datetime] = []
 
+        # Track being downloaded: title plus position within the album
+        self.current_track: str | None = None
+        self.current_track_number: int | None = None
+        self.total_tracks: int | None = None
+
         # Called after every change of queue or download state
         self.on_change: Callable[[], None] | None = None
 
@@ -223,6 +228,14 @@ class DownloadManager:
         """Tell the entities to re-read the current state."""
         if self.on_change:
             self.on_change()
+
+    def _set_track(self, name: str | None, number=None, total=None) -> None:
+        """Store the current track; safe to call from the download thread."""
+        self.current_track = name
+        self.current_track_number = number
+        self.total_tracks = total
+        if self.on_change:
+            self.hass.loop.call_soon_threadsafe(self._changed)
 
     async def queue_download(self, album: tidalapi.Album) -> None:
         """Add an album to the download queue."""
@@ -426,6 +439,8 @@ class DownloadManager:
         except Exception:
             self._failed[task.album.id] = datetime.now()
             raise
+        finally:
+            self._set_track(None)
         self._failed.pop(task.album.id, None)
 
     def _download_album_sync(self, task: DownloadTask) -> None:
@@ -437,12 +452,15 @@ class DownloadManager:
 
         saved = 0
         errors: list[str] = []
-        for track in album.tracks():
+        tracks = album.tracks()
+        for number, track in enumerate(tracks, 1):
             if not self._downloads_enabled:
                 raise DownloadStopped("Downloads disabled")
             if not getattr(track, "available", True):
                 _LOGGER.warning("Track not available, skipping: %s", track.name)
                 continue
+            artist = track.artist.name if track.artist else "Unknown Artist"
+            self._set_track(f"{artist} - {track.name}"[:255], number, len(tracks))
             try:
                 self._download_track(album, track, folder)
                 saved += 1

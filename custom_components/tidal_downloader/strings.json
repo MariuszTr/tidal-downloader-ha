@@ -110,6 +110,9 @@
       },
       "ffmpeg_status": {
         "name": "FFmpeg Status"
+      },
+      "current_track": {
+        "name": "Current Track"
       }
     },
     "button": {
