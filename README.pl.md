@@ -24,11 +24,11 @@ Niestandardowa integracja Home Assistant, która pobiera albumy z Twojego konta 
 
 ## 📥 Instalacja
 
-### Marketplace (zalecane)
+### HACS (zalecane)
 
-1. Otwórz Marketplace w Home Assistant
+1. Otwórz HACS w Home Assistant
 2. Menu z trzema kropkami → **Niestandardowe repozytoria**
-3. Dodaj adres tego repozytorium
+3. Dodaj adres tego repozytorium i wybierz kategorię **Integracja**
 4. Kliknij **Zainstaluj**
 5. Zrestartuj Home Assistant
 
@@ -126,6 +126,7 @@ Nazwy encji zależą od języka systemu Home Assistant. Stany czujników są po 
 | **Pobrane albumy** | Łączna liczba pobranych albumów |
 | **Ostatnia synchronizacja** | Czas ostatniej synchronizacji |
 | **Obecnie pobierany** | Album pobierany w tej chwili |
+| **Obecnie pobierany utwór** | Utwór pobierany w tej chwili (atrybut `progress`, np. 3/12) |
 | **Pozostały limit pobrań** | Ile albumów można jeszcze pobrać w okresie |
 | **Status FFmpeg** | Sprawdzenie dostępności FFmpeg |
 

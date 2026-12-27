@@ -24,11 +24,11 @@ A Home Assistant custom integration that downloads albums from your Tidal accoun
 
 ## 📥 Installation
 
-### Marketplace (Recommended)
+### HACS (Recommended)
 
-1. Open Marketplace in Home Assistant
+1. Open HACS in Home Assistant
 2. Click the three dots menu → **Custom repositories**
-3. Add this repository URL
+3. Add this repository URL and select **Integration** as the category
 4. Click **Install**
 5. Restart Home Assistant
 
@@ -126,6 +126,7 @@ Entity names follow the Home Assistant system language. Sensor states are in Eng
 | **Downloaded Albums** | Total albums downloaded |
 | **Last Sync** | Timestamp of last sync |
 | **Current Download** | Album currently downloading |
+| **Current Track** | Track currently downloading (attribute `progress`, e.g. 3/12) |
 | **Rate Limit Remaining** | Downloads left in current period |
 | **FFmpeg Status** | FFmpeg availability check |
 
