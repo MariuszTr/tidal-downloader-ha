@@ -3,11 +3,14 @@ from __future__ import annotations
 
 from homeassistant.components.select import SelectEntity
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
+
+# First entry of the list; its visible text comes from the translations
+PLACEHOLDER = "choose_album"
 
 
 async def async_setup_entry(
@@ -46,18 +49,25 @@ class TidalFavoriteAlbumSelect(CoordinatorEntity, SelectEntity):
     @property
     def options(self) -> list[str]:
         """Return the album names."""
-        return list(self._albums())
+        return [PLACEHOLDER, *self._albums()]
 
     @property
-    def current_option(self) -> str | None:
+    def current_option(self) -> str:
         """Return the picked album."""
         selected = self.coordinator.selected_album_id
         return next(
             (name for name, album_id in self._albums().items() if album_id == selected),
-            None,
+            PLACEHOLDER,
         )
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """Forget the choice if the album is no longer a favourite."""
+        if self.coordinator.selected_album_id not in self._albums().values():
+            self.coordinator.selected_album_id = None
+        super()._handle_coordinator_update()
 
     async def async_select_option(self, option: str) -> None:
         """Remember the picked album (nothing is downloaded yet)."""
-        self.coordinator.selected_album_id = self._albums()[option]
+        self.coordinator.selected_album_id = self._albums().get(option)
         self.async_write_ha_state()
