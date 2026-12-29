@@ -120,6 +120,9 @@
       },
       "current_track": {
         "name": "Current Track"
+      },
+      "audio_quality": {
+        "name": "Audio Quality"
       }
     },
     "button": {

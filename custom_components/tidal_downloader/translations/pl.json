@@ -120,6 +120,9 @@
       },
       "current_track": {
         "name": "Obecnie pobierany utwór"
+      },
+      "audio_quality": {
+        "name": "Jakość dźwięku"
       }
     },
     "button": {
