@@ -127,6 +127,7 @@ Nazwy encji zależą od języka systemu Home Assistant. Stany czujników są po 
 | **Ostatnia synchronizacja** | Czas ostatniej synchronizacji |
 | **Obecnie pobierany** | Album pobierany w tej chwili |
 | **Obecnie pobierany utwór** | Utwór pobierany w tej chwili (atrybut `progress`, np. 3/12) |
+| **Jakość dźwięku** | Jakość ostatnio pobieranego strumienia, np. 24bit/96kHz |
 | **Pozostały limit pobrań** | Ile albumów można jeszcze pobrać w okresie |
 | **Status FFmpeg** | Sprawdzenie dostępności FFmpeg |
 

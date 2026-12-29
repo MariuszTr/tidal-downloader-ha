@@ -95,7 +95,7 @@ custom_components/
 | `tidal_downloader.fix_permissions` | Set open permissions on all downloaded files |
 
 ## Entities
-- **Sensors**: Sync Status, Download Queue, Downloaded Albums, Last Sync, Current Download, Current Track, Rate Limit Remaining, FFmpeg Status
+- **Sensors**: Sync Status, Download Queue, Downloaded Albums, Last Sync, Current Download, Current Track, Audio Quality, Rate Limit Remaining, FFmpeg Status
 - **Switches**: Download Enabled, Auto Download
 - **Select**: Favorite Album
 - **Buttons**: Sync Now, Download Selected Album, Clear Download History, Clear Download Queue, Clear Local Files, Fix File Permissions
