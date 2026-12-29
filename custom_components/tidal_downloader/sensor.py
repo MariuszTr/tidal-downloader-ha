@@ -36,6 +36,7 @@ async def async_setup_entry(
         TidalCurrentDownloadSensor(coordinator, download_manager, entry),
         TidalRateLimitSensor(coordinator, download_manager, entry),
         TidalCurrentTrackSensor(coordinator, download_manager, entry),
+        TidalAudioQualitySensor(coordinator, download_manager, entry),
         TidalFFmpegStatusSensor(coordinator, download_manager, entry),
     ]
 
@@ -207,6 +208,32 @@ class TidalCurrentTrackSensor(TidalBaseSensor):
             "total_tracks": total,
             "progress": f"{number}/{total}" if number else None,
         }
+
+
+class TidalAudioQualitySensor(TidalBaseSensor):
+    """Sensor for the quality of the last downloaded stream."""
+
+    def __init__(
+        self,
+        coordinator: TidalDownloaderCoordinator,
+        download_manager: DownloadManager,
+        entry: ConfigEntry,
+    ) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator, entry, "audio_quality")
+        self._download_manager = download_manager
+        self._attr_translation_key = "audio_quality"
+        self._attr_icon = "mdi:waveform"
+
+    @property
+    def native_value(self) -> str:
+        """Return for example 24bit/96kHz."""
+        return self._download_manager.audio_quality or "None"
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return codec and track details."""
+        return self._download_manager.audio_quality_details
 
 
 class TidalRateLimitSensor(TidalBaseSensor):

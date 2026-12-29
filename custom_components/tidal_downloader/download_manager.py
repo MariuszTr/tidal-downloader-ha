@@ -169,6 +169,10 @@ class DownloadManager:
         self.current_track_number: int | None = None
         self.total_tracks: int | None = None
 
+        # Quality of the last stream received from Tidal
+        self.audio_quality: str | None = None
+        self.audio_quality_details: dict[str, Any] = {}
+
         # Called after every change of queue or download state
         self.on_change: Callable[[], None] | None = None
 
@@ -234,6 +238,26 @@ class DownloadManager:
         self.current_track = name
         self.current_track_number = number
         self.total_tracks = total
+        if self.on_change:
+            self.hass.loop.call_soon_threadsafe(self._changed)
+
+    def _set_quality(self, track, stream, codec: str) -> None:
+        """Store what Tidal actually sent; safe to call from the download thread."""
+        tidal_quality = str(stream.audio_quality)
+        if tidal_quality in (AudioQuality.LOW.value, AudioQuality.HIGH.value):
+            # Bit depth says nothing about lossy audio, so show the bitrate
+            bitrate = 96 if tidal_quality == AudioQuality.LOW.value else 320
+            text = f"AAC {bitrate} kbps"
+        else:
+            text = f"{stream.bit_depth}bit/{stream.sample_rate / 1000:g}kHz"
+        self.audio_quality = text
+        self.audio_quality_details = {
+            "track": track.name,
+            "codec": codec,
+            "tidal_quality": tidal_quality,
+            "bit_depth": stream.bit_depth,
+            "sample_rate": stream.sample_rate,
+        }
         if self.on_change:
             self.hass.loop.call_soon_threadsafe(self._changed)
 
@@ -517,6 +541,7 @@ class DownloadManager:
             track.name, quality, stream.audio_quality, manifest.codecs,
             stream.bit_depth, stream.sample_rate,
         )
+        self._set_quality(track, stream, str(manifest.codecs))
         if manifest.is_encrypted:
             raise RuntimeError("Tidal returned an encrypted stream - not supported")
 
