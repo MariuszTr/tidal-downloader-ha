@@ -1,7 +1,7 @@
 {
   "domain": "tidal_downloader",
   "name": "Tidal Album Downloader",
-  "version": "2.5",
+  "version": "2.6",
   "codeowners": [],
   "config_flow": true,
   "documentation": "https://github.com/MariuszTr/tidal-downloader-ha",

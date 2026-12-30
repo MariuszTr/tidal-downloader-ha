@@ -169,7 +169,7 @@ class DownloadManager:
         self.current_track_number: int | None = None
         self.total_tracks: int | None = None
 
-        # Quality of the last stream received from Tidal
+        # Quality of the stream being downloaded
         self.audio_quality: str | None = None
         self.audio_quality_details: dict[str, Any] = {}
 
@@ -464,6 +464,8 @@ class DownloadManager:
             self._failed[task.album.id] = datetime.now()
             raise
         finally:
+            self.audio_quality = None
+            self.audio_quality_details = {}
             self._set_track(None)
         self._failed.pop(task.album.id, None)
 

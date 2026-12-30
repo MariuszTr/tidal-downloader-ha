@@ -175,7 +175,7 @@ class TidalCurrentDownloadSensor(TidalBaseSensor):
     @property
     def native_value(self) -> str:
         """Return currently downloading album."""
-        return self._download_manager.current_download or "None"
+        return self._download_manager.current_download or "none"
 
 
 class TidalCurrentTrackSensor(TidalBaseSensor):
@@ -196,7 +196,7 @@ class TidalCurrentTrackSensor(TidalBaseSensor):
     @property
     def native_value(self) -> str:
         """Return the current track."""
-        return self._download_manager.current_track or "None"
+        return self._download_manager.current_track or "none"
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
@@ -211,7 +211,7 @@ class TidalCurrentTrackSensor(TidalBaseSensor):
 
 
 class TidalAudioQualitySensor(TidalBaseSensor):
-    """Sensor for the quality of the last downloaded stream."""
+    """Sensor for the quality of the stream being downloaded."""
 
     def __init__(
         self,
@@ -228,7 +228,7 @@ class TidalAudioQualitySensor(TidalBaseSensor):
     @property
     def native_value(self) -> str:
         """Return for example 24bit/96kHz."""
-        return self._download_manager.audio_quality or "None"
+        return self._download_manager.audio_quality or "none"
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
