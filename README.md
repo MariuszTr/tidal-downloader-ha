@@ -127,7 +127,7 @@ Entity names follow the Home Assistant system language. Sensor states are in Eng
 | **Last Sync** | Timestamp of last sync |
 | **Current Download** | Album currently downloading |
 | **Current Track** | Track currently downloading (attribute `progress`, e.g. 3/12) |
-| **Audio Quality** | Quality of the last downloaded stream, e.g. 24bit/96kHz |
+| **Audio Quality** | Quality of the stream being downloaded, e.g. 24bit/96kHz |
 | **Rate Limit Remaining** | Downloads left in current period |
 | **FFmpeg Status** | FFmpeg availability check |
 
