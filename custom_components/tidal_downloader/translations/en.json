@@ -110,7 +110,10 @@
         "name": "Last Sync"
       },
       "current_download": {
-        "name": "Current Download"
+        "name": "Current Download",
+        "state": {
+          "none": "None"
+        }
       },
       "rate_limit": {
         "name": "Rate Limit Remaining"
@@ -119,10 +122,16 @@
         "name": "FFmpeg Status"
       },
       "current_track": {
-        "name": "Current Track"
+        "name": "Current Track",
+        "state": {
+          "none": "None"
+        }
       },
       "audio_quality": {
-        "name": "Audio Quality"
+        "name": "Audio Quality",
+        "state": {
+          "none": "None"
+        }
       }
     },
     "button": {

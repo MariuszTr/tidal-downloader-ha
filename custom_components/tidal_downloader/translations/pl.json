@@ -110,7 +110,10 @@
         "name": "Ostatnia synchronizacja"
       },
       "current_download": {
-        "name": "Obecnie pobierany"
+        "name": "Obecnie pobierany",
+        "state": {
+          "none": "Brak"
+        }
       },
       "rate_limit": {
         "name": "Pozostały limit pobrań"
@@ -119,10 +122,16 @@
         "name": "Status FFmpeg"
       },
       "current_track": {
-        "name": "Obecnie pobierany utwór"
+        "name": "Obecnie pobierany utwór",
+        "state": {
+          "none": "Brak"
+        }
       },
       "audio_quality": {
-        "name": "Jakość dźwięku"
+        "name": "Jakość dźwięku",
+        "state": {
+          "none": "Brak"
+        }
       }
     },
     "button": {
