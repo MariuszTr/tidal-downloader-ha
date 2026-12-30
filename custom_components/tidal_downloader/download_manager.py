@@ -1029,6 +1029,7 @@ class DownloadManager:
             try:
                 rename(staging_path, final_path)
                 _LOGGER.warning("Successfully moved from staging to final: %s", final_path)
+                self._smb_remove_empty_staging(staging_path)
                 return True
             except Exception as e:
                 _LOGGER.error("Failed to move from staging to final: %s", e, exc_info=True)
@@ -1040,6 +1041,21 @@ class DownloadManager:
         except Exception as e:
             _LOGGER.error("SMB move from staging failed: %s", e, exc_info=True)
             return False
+
+    def _smb_remove_empty_staging(self, path: str) -> None:
+        """Remove empty folders left in .staging, including .staging itself."""
+        from smbclient import rmdir
+
+        marker = "\\.staging"
+        root = path[: path.index(marker) + len(marker)]
+        current = path.rsplit("\\", 1)[0]
+        while len(current) >= len(root):
+            try:
+                rmdir(current)  # fails on a non-empty folder, which ends the walk
+            except Exception as err:
+                _LOGGER.debug("Staging folder kept: %s (%s)", current, err)
+                return
+            current = current.rsplit("\\", 1)[0]
 
     def _smb_delete_staging_folder(
         self, album_folder: str, smb_config: dict[str, str]
@@ -1067,6 +1083,7 @@ class DownloadManager:
             try:
                 rmtree(staging_path)
                 _LOGGER.warning("Deleted staging folder: %s", staging_path)
+                self._smb_remove_empty_staging(staging_path)
                 return True
             except Exception as e:
                 _LOGGER.warning("Could not delete staging folder (may not exist): %s - %s", staging_path, e)
@@ -1089,7 +1106,7 @@ class DownloadManager:
             return 0
 
         try:
-            from smbclient import register_session, rmtree, listdir
+            from smbclient import register_session, rmdir, rmtree, listdir
 
             _LOGGER.warning("Cleaning up SMB staging folder")
 
@@ -1121,6 +1138,11 @@ class DownloadManager:
             except Exception as e:
                 # Staging folder may not exist, which is fine
                 _LOGGER.debug("Staging folder may not exist: %s - %s", staging_base, e)
+
+            try:
+                rmdir(staging_base)
+            except Exception as e:
+                _LOGGER.debug("Staging folder kept: %s - %s", staging_base, e)
 
             return count
 
