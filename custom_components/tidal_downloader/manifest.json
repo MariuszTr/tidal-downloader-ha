@@ -1,14 +1,20 @@
 {
   "domain": "tidal_downloader",
   "name": "Tidal Album Downloader",
-  "version": "2.7",
-  "codeowners": [],
+  "categories": [
+    "media_entertainment.music_radio_services"
+  ],
+  "codeowners": [
+    "@MariuszTr"
+  ],
   "config_flow": true,
+  "dependencies": [],
   "documentation": "https://github.com/MariuszTr/tidal-downloader-ha",
   "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/MariuszTr/tidal-downloader-ha/issues",
   "requirements": [
     "tidalapi>=0.8.8",
     "smbprotocol>=1.10.0"
   ],
-  "dependencies": []
+  "version": "2.8"
 }
