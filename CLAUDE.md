@@ -20,7 +20,6 @@ custom_components/
     ├── manifest.json         # Metadata and dependencies
     ├── config_flow.py        # PKCE login flow + options UI
     ├── const.py              # Constants and configuration keys
-    ├── strings.json          # UI strings
     ├── translations/
     │   ├── en.json           # English translations
     │   └── pl.json           # Polish translations
@@ -124,7 +123,7 @@ Other SMB options: server, share, username, password, path.
 - OAuth tokens are stored in config entry data (plain JSON in `.storage/`, not encrypted)
 - Never log stream URLs, redirect URLs or tokens
 - Action names and descriptions live in translations under `services`; `services.yaml` holds only fields and selectors
-- Entity names use `translation_key`; add every new key to `strings.json`, `en.json` and `pl.json`
+- Entity names use `translation_key`; add every new key to `en.json` and `pl.json` (custom integrations do not use `strings.json`)
 - Placeholders must be identical in all languages
 - Counter sensors have no unit, because Polish plural forms cannot be expressed as a fixed unit
 - Sensor state values are raw English strings
